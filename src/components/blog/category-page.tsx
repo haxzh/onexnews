@@ -12,12 +12,25 @@ const topics = [
   ["Entertainment", "/entertainment"], ["Health", "/health"], ["Culture", "/culture"],
 ];
 
-export default async function CategoryPage({ category, title }: { category?: string; title: string }) {
-  const cacheKey = `pressbox:category:${(category || "all").toLowerCase().replace(/[^a-z0-9]+/g, "-")}:v1`;
+export default async function CategoryPage({ category, title, searchTerm }: { category?: string; title: string; searchTerm?: string }) {
+  const normalizedSearch = searchTerm?.trim().slice(0, 80) || "";
+  const topicKey = (category || "all").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  const searchKey = normalizedSearch ? `:${normalizedSearch.toLowerCase().replace(/[^a-z0-9]+/g, "-")}` : "";
+  const cacheKey = `pressbox:category:${topicKey}${searchKey}:v1`;
   const articles = await withRedisCache(cacheKey, 90, async () => {
     const db = await getDb();
     const filter: Record<string, unknown> = { status: "published" };
     if (category) filter.category = { $regex: "^" + category + "$", $options: "i" };
+    if (normalizedSearch) {
+      const safeSearch = normalizedSearch.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\    if (category) filter.category = { $regex: "^" + category + "$", $options: "i" };
+    return db.collection("articles").find(filter).sort({ featured: -1, publishedAt: -1, createdAt: -1 }).limit(40).toArray();");
+      (filter as any).$or = [
+        { title: { $regex: safeSearch, $options: "i" } },
+        { excerpt: { $regex: safeSearch, $options: "i" } },
+        { content: { $regex: safeSearch, $options: "i" } },
+        { tags: { $regex: safeSearch, $options: "i" } },
+      ];
+    }
     return db.collection("articles").find(filter).sort({ featured: -1, publishedAt: -1, createdAt: -1 }).limit(40).toArray();
   });
 
@@ -34,7 +47,7 @@ export default async function CategoryPage({ category, title }: { category?: str
       <div className="mx-auto grid max-w-[1440px] gap-12 px-5 py-12 sm:px-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:py-16">
         <section>
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-[#dce4ee] pb-5">
-            <div><p className="text-[10px] font-black uppercase tracking-[.2em] text-[#71839a]">Latest coverage</p><h2 className="mt-2 font-serif text-3xl font-bold">Latest {title} stories</h2></div>
+            <div><p className="text-[10px] font-black uppercase tracking-[.2em] text-[#71839a]">Latest coverage</p><h2 className="mt-2 font-serif text-3xl font-bold">{normalizedSearch ? `Search results for “${normalizedSearch}”` : `Latest ${title} stories`}</h2></div>
             <span className="text-[11px] text-[#8292a7]">{articles.length} {articles.length === 1 ? "story" : "stories"}</span>
           </div>
           {articles.length === 0 ? (
