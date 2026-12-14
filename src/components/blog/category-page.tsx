@@ -24,7 +24,7 @@ export default async function CategoryPage({ category, title, searchTerm }: { ca
     if (category) filter.category = { $regex: "^" + category + "$", $options: "i" };
     if (normalizedSearch) {
       // Strip regex operators so search input is always treated as plain text.
-      const safeSearch = normalizedSearch.replace(/[^a-zA-Z0-9\\s-]/g, "");
+      const safeSearch = normalizedSearch.replace(/[^a-zA-Z0-9 -]/g, "");
       if (safeSearch) {
         (filter as any).$or = [
           { title: { $regex: safeSearch, $options: "i" } },
