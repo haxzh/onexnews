@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHash } from "node:crypto";
 import { isAdminRequest } from "@/lib/admin-auth";
-export const runtime = "nodejs";
 export async function POST(request: NextRequest) {
   if (!await isAdminRequest()) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const cloud = process.env.CLOUDINARY_CLOUD_NAME;
