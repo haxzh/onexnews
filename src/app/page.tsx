@@ -6,7 +6,7 @@ import SiteFooter from "@/components/layout/site-footer";
 import PressHero from "@/components/screens/home/press-hero";
 import PressReleaseRow from "@/components/blog/press-release-row";
 import WebsiteJsonLd from "@/components/seo/website-json-ld";
-const categories=[["Latest News","/Latest News"],["Business","/business"],["Technology","/technology"],["Politics","/politics"],["Science","/science"],["Sports","/sports"],["Entertainment","/entertainment"],["Health","/health"],["Culture","/culture"]];
+const categories=[["Latest News","/Latest News"],["Education","/Education"],["Real State","/Real State"],["Events","/Events"],["Assets","/Assets"],["Photo & Gallery","/Photo & Gallery"],["CSR Activity","/csr-activity"]];
 export const instant=false;
 export default async function Home(){
  let articles:any[]=[];let databaseReady=true;
