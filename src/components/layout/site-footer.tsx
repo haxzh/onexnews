@@ -41,7 +41,7 @@ export default function SiteFooter() {
       </div>
       <div className="border-t border-white/10">
         <div className="mx-auto flex max-w-[1440px] flex-col justify-between gap-2 px-5 py-5 text-[10px] text-white/45 sm:flex-row sm:px-8">
-          <span>© {new Date().getFullYear()} PRESS BOX. All rights reserved.</span>
+          <span>© Onex PressBox. All rights reserved.</span>
           <span>Independent reporting. Clear perspective.</span>
         </div>
       </div>
