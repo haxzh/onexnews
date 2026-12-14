@@ -22,8 +22,17 @@ export default async function CategoryPage({ category, title, searchTerm }: { ca
     const filter: Record<string, unknown> = { status: "published" };
     if (category) filter.category = { $regex: "^" + category + "$", $options: "i" };
     if (normalizedSearch) {
+      const safeSearch = normalizedSearch.replace(/[.*+?^${}()|[\\]\\]/g, "\\\\    if (normalizedSearch) {
       const safeSearch = normalizedSearch.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\    if (category) filter.category = { $regex: "^" + category + "$", $options: "i" };
     return db.collection("articles").find(filter).sort({ featured: -1, publishedAt: -1, createdAt: -1 }).limit(40).toArray();");
+      (filter as any).$or = [
+        { title: { $regex: safeSearch, $options: "i" } },
+        { excerpt: { $regex: safeSearch, $options: "i" } },
+        { content: { $regex: safeSearch, $options: "i" } },
+        { tags: { $regex: safeSearch, $options: "i" } },
+      ];
+    }
+    return db.collection");
       (filter as any).$or = [
         { title: { $regex: safeSearch, $options: "i" } },
         { excerpt: { $regex: safeSearch, $options: "i" } },
