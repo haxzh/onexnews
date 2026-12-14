@@ -3,6 +3,7 @@ import { ObjectId } from "mongodb";
 import { getDb } from "@/lib/db";
 import { isAdminRequest } from "@/lib/admin-auth";
 import { articleInput } from "@/lib/article-schema";
+import { invalidateNewsroomCache } from "@/lib/redis-cache";
 type Context = { params: Promise<{ id: string }> };
 export async function PATCH(request: NextRequest, context: Context) {
   if (!await isAdminRequest()) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -16,6 +17,7 @@ export async function PATCH(request: NextRequest, context: Context) {
   const now = new Date();
   const result = await db.collection("articles").updateOne({ _id: new ObjectId(id) }, { $set: { ...parsed.data, updatedAt: now, publishedAt: parsed.data.status === "published" ? now : null } });
   if (!result.matchedCount) return NextResponse.json({ error: "Article not found." }, { status: 404 });
+  await invalidateNewsroomCache();
   return NextResponse.json({ success: true });
 }
 export async function DELETE(_request: NextRequest, context: Context) {
@@ -25,5 +27,6 @@ export async function DELETE(_request: NextRequest, context: Context) {
   const db = await getDb();
   const result = await db.collection("articles").deleteOne({ _id: new ObjectId(id) });
   if (!result.deletedCount) return NextResponse.json({ error: "Article not found." }, { status: 404 });
+  await invalidateNewsroomCache();
   return NextResponse.json({ success: true });
 }
