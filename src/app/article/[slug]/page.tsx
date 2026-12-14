@@ -6,9 +6,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Clock3 } from "lucide-react";
 import SiteHeader from "@/components/Navbar/page";
+import ArticleActions from "@/components/screens/article/article-actions";
 import SiteFooter from "@/components/layout/site-footer";
 import ReadingProgress from "@/components/screens/article/reading-progress";
-import { recordArticleView } from "@/lib/article-views";
 import { formatArticleDate } from "@/lib/format-article-date";
 import { getDb } from "@/lib/db";
 
@@ -51,8 +51,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const title = article.seoTitle || article.title;
   const description = article.seoDescription || article.excerpt || "Read the latest from ONEXNEWS.";
   const url = new URL(`/article/${encodeURIComponent(article.slug)}`, getSiteUrl()).toString();
+  const imageUrl = new URL(`/article/${encodeURIComponent(article.slug)}/opengraph-image`, getSiteUrl()).toString();
   const publishedAt = getArticleDate(article.publishedAt || article.createdAt)?.toISOString();
-  const images = article.coverImage ? [{ url: article.coverImage, alt: article.title }] : undefined;
+  const images = [{ url: imageUrl, alt: article.title }];
 
   return {
     title,
@@ -72,7 +73,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       card: "summary_large_image",
       title,
       description,
-      images: article.coverImage ? [article.coverImage] : undefined,
+      images: [imageUrl],
     },
   };
 }
@@ -124,8 +125,6 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   const db = await getDb();
   const article = await db.collection<ArticlePageRecord>("articles").findOne({ slug, status: "published" });
   if (!article) notFound();
-
-  await recordArticleView(db, article._id);
 
   const publishedAt = getArticleDate(article.publishedAt || article.createdAt);
   const publishedLabel = formatArticleDate(publishedAt);
@@ -228,6 +227,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
             </p>
           ))}
         </div>
+        <ArticleActions slug={article.slug} title={article.title} />
       </article>
       <SiteFooter />
     </main>
