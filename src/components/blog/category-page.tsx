@@ -1,9 +1,58 @@
+import Link from "next/link";
+import { ArrowUpRight, Newspaper } from "lucide-react";
 import { getDb } from "@/lib/db";
+import { withRedisCache } from "@/lib/redis-cache";
 import SiteHeader from "@/components/layout/site-header";
 import SiteFooter from "@/components/layout/site-footer";
 import PressReleaseRow from "@/components/blog/press-release-row";
-export default async function CategoryPage({category,title}:{category?:string;title:string}){
- const db=await getDb();const filter:Record<string,unknown>={status:"published"};if(category)filter.category={$regex:"^"+category+"$",$options:"i"};
- const articles=await db.collection("articles").find(filter).sort({featured:-1,publishedAt:-1}).limit(40).toArray();
- return <main className="min-h-screen bg-white text-[#102a55]"><SiteHeader/><section className="bg-[#0b2a55] text-white"><div className="mx-auto max-w-[1440px] px-5 py-14 sm:px-8 sm:py-20"><p className="mb-3 text-[9px] font-black uppercase tracking-[.22em] text-[#a9c9f2]">ONEXNEWS / NEWSROOM DIRECTORY</p><h1 className="font-serif text-4xl font-bold sm:text-6xl">{title}</h1><p className="mt-4 max-w-xl text-sm leading-7 text-white/70">The latest reporting, updates and perspectives from our {title.toLowerCase()} desk.</p></div></section><div className="mx-auto grid max-w-[1440px] gap-10 px-5 py-12 sm:px-8 lg:grid-cols-[minmax(0,1fr)_300px]"><section><div className="mb-4 flex items-end justify-between"><div><p className="text-[9px] font-black uppercase tracking-[.2em] text-[#3975bd]">Latest coverage</p><h2 className="mt-2 font-serif text-3xl font-bold">Latest {title} news</h2></div><span className="text-[10px] text-[#8292a7]">{articles.length} stories</span></div>{articles.length===0?<p className="rounded-xl border border-dashed border-[#cbd8e8] bg-[#f7f9fc] p-8 text-sm text-[#71839b]">No stories have been published in this category yet.</p>:articles.map(article=><PressReleaseRow key={article._id.toString()} article={article}/>)}</section><aside className="h-fit border-t-4 border-[#0b2a55] bg-[#f7f9fc] p-6"><h3 className="font-serif text-xl font-bold">Browse more topics</h3><div className="mt-4 grid gap-3">{[["Latest News","/Latest News"],["Education","/Education"],["Real State","/Real State"],["Events","/Events"],["Assets","/Assets"],["Photo & Gallery","/Photo & Gallery"],["Entertainment","/entertainment"],["Health","/health"],["Culture","/culture"]].map(([n,h])=><a key={n} href={h} className="text-xs font-semibold text-[#526781] hover:text-[#3975bd]">{n} →</a>)}</div></aside></div><SiteFooter/></main>;
+
+const topics = [
+  ["Latest News", "/news"], ["Education", "/Education"], ["Real Estate", "/Real State"],
+  ["Events", "/Events"], ["Assets", "/Assets"], ["Photo & Gallery", "/Photo & Gallery"],
+  ["Entertainment", "/entertainment"], ["Health", "/health"], ["Culture", "/culture"],
+];
+
+export default async function CategoryPage({ category, title }: { category?: string; title: string }) {
+  const cacheKey = `pressbox:category:${(category || "all").toLowerCase().replace(/[^a-z0-9]+/g, "-")}:v1`;
+  const articles = await withRedisCache(cacheKey, 90, async () => {
+    const db = await getDb();
+    const filter: Record<string, unknown> = { status: "published" };
+    if (category) filter.category = { $regex: "^" + category + "$", $options: "i" };
+    return db.collection("articles").find(filter).sort({ featured: -1, publishedAt: -1, createdAt: -1 }).limit(40).toArray();
+  });
+
+  return (
+    <main className="min-h-screen bg-white text-[#09234b]">
+      <SiteHeader/>
+      <section className="bg-[#09234b] text-white">
+        <div className="mx-auto max-w-[1440px] px-5 py-16 sm:px-8 sm:py-20">
+          <p className="mb-4 text-[10px] font-black uppercase tracking-[.22em] text-white/55">PRESS BOX <span className="mx-2 text-white/30">/</span> Newsroom directory</p>
+          <h1 className="font-serif text-5xl font-bold tracking-[-.04em] sm:text-7xl">{title}</h1>
+          <p className="mt-5 max-w-xl text-sm leading-7 text-white/70">The latest reporting, updates and perspectives from our {title.toLowerCase()} desk.</p>
+        </div>
+      </section>
+      <div className="mx-auto grid max-w-[1440px] gap-12 px-5 py-12 sm:px-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:py-16">
+        <section>
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-[#dce4ee] pb-5">
+            <div><p className="text-[10px] font-black uppercase tracking-[.2em] text-[#71839a]">Latest coverage</p><h2 className="mt-2 font-serif text-3xl font-bold">Latest {title} stories</h2></div>
+            <span className="text-[11px] text-[#8292a7]">{articles.length} {articles.length === 1 ? "story" : "stories"}</span>
+          </div>
+          {articles.length === 0 ? (
+            <div className="border border-dashed border-[#cbd6e3] bg-[#f7f9fc] px-6 py-12 text-center">
+              <Newspaper className="mx-auto text-[#7186a1]" size={28}/>
+              <p className="mt-4 font-serif text-xl font-bold">No stories published yet</p>
+              <p className="mt-2 text-sm text-[#71839a]">New {title.toLowerCase()} coverage will appear here.</p>
+            </div>
+          ) : articles.map((article) => <PressReleaseRow key={article._id.toString()} article={article}/>)}
+        </section>
+        <aside className="h-fit border-t-[3px] border-[#09234b] bg-[#f5f7fa] p-6">
+          <h3 className="font-serif text-2xl font-bold">Explore more topics</h3>
+          <div className="mt-4 grid gap-1">
+            {topics.map(([name, href]) => <Link key={name} href={href} className="flex items-center justify-between border-b border-[#e1e7ef] py-3 text-xs font-semibold text-[#536780] transition hover:text-[#09234b]"><span>{name}</span><ArrowUpRight size={13}/></Link>)}
+          </div>
+        </aside>
+      </div>
+      <SiteFooter/>
+    </main>
+  );
 }
