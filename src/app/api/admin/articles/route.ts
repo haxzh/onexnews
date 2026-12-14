@@ -3,7 +3,6 @@ import { ObjectId } from "mongodb";
 import { getDb } from "@/lib/db";
 import { isAdminRequest } from "@/lib/admin-auth";
 import { articleInput } from "@/lib/article-schema";
-export const runtime = "nodejs";
 export async function GET() {
   if (!await isAdminRequest()) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const db = await getDb();
