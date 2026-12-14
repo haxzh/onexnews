@@ -10,7 +10,10 @@ export async function GET(request: NextRequest) {
     const limit = Math.min(24, Math.max(1, Number(params.get("limit") || 12)));
     const filter: Record<string, unknown> = { status: "published" };
     if (category) filter.category = { $regex: `^${category}$`, $options: "i" };
-    if (search) filter.$text = { $search: search };
+    if (search) {
+      const safe = [...search].map(ch => ".*+?^$()|{}[]\\".includes(ch) ? "\\" + ch : ch).join("");
+      filter.$or = [{ title: { $regex: safe, $options: "i" } }, { excerpt: { $regex: safe, $options: "i" } }];
+    }
     const db = await getDb();
     const collection = db.collection("articles");
     const [articles, total] = await Promise.all([
