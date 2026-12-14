@@ -1,57 +1,231 @@
-import { getDb } from "@/lib/db";
-import { recordArticleView } from "@/lib/article-views";
-import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import type { ObjectId } from "mongodb";
+import type { ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { ArrowLeft, Clock3 } from "lucide-react";
 import SiteHeader from "@/components/Navbar/page";
 import SiteFooter from "@/components/layout/site-footer";
+import ReadingProgress from "@/components/screens/article/reading-progress";
+import { recordArticleView } from "@/lib/article-views";
+import { formatArticleDate } from "@/lib/format-article-date";
+import { getDb } from "@/lib/db";
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+type ArticlePageRecord = {
+  _id: ObjectId;
+  slug: string;
+  title: string;
+  category: string;
+  author?: string;
+  excerpt?: string;
+  content?: string;
+  coverImage?: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  publishedAt?: Date | string;
+  createdAt?: Date | string;
+};
+
+function getArticleDate(value: Date | string | undefined) {
+  if (!value) return undefined;
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? undefined : date;
+}
+
+function getSiteUrl() {
+  return process.env.NEXT_PUBLIC_SITE_URL || "https://onexnews.com";
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const db = await getDb();
-  const article = await db.collection("articles").findOne({ slug, status: "published" });
+  const article = await db.collection<ArticlePageRecord>("articles").findOne({ slug, status: "published" });
+  if (!article) {
+    return {
+      title: "Article not found",
+      robots: { index: false, follow: false },
+    };
+  }
+
+  const title = article.seoTitle || article.title;
+  const description = article.seoDescription || article.excerpt || "Read the latest from ONEXNEWS.";
+  const url = new URL(`/article/${encodeURIComponent(article.slug)}`, getSiteUrl()).toString();
+  const publishedAt = getArticleDate(article.publishedAt || article.createdAt)?.toISOString();
+  const images = article.coverImage ? [{ url: article.coverImage, alt: article.title }] : undefined;
+
   return {
-    title: article?.seoTitle || article?.title || "Article | ONEXNEWS",
-    description: article?.seoDescription || article?.excerpt || "Read the latest from ONEXNEWS.",
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      type: "article",
+      title,
+      description,
+      url,
+      siteName: "ONEXNEWS",
+      publishedTime: publishedAt,
+      authors: article.author ? [article.author] : ["ONEXNEWS Desk"],
+      images,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: article.coverImage ? [article.coverImage] : undefined,
+    },
   };
 }
 
 export const instant = false;
 
+const linkPattern = /https?:\/\/[^\s<]+/gi;
+
+function renderParagraphLinks(text: string, paragraphIndex: number) {
+  const parts: ReactNode[] = [];
+  let cursor = 0;
+  let linkIndex = 0;
+
+  for (const match of text.matchAll(linkPattern)) {
+    const rawUrl = match[0];
+    const start = match.index ?? 0;
+    const trailingPunctuation = rawUrl.match(/[.,!?;:)\]]+$/)?.[0] || "";
+    const href = rawUrl.slice(0, rawUrl.length - trailingPunctuation.length);
+
+    if (!href) continue;
+    parts.push(text.slice(cursor, start));
+    try {
+      const url = new URL(href);
+      if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error("Unsupported link protocol");
+      parts.push(
+        <a
+          key={`${paragraphIndex}-${linkIndex++}`}
+          href={url.toString()}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="break-words text-blue-700 underline decoration-blue-300 underline-offset-4 hover:text-blue-900 dark:text-blue-300 dark:decoration-blue-700 dark:hover:text-blue-200"
+        >
+          {href}
+        </a>,
+      );
+    } catch {
+      parts.push(href);
+    }
+    parts.push(trailingPunctuation);
+    cursor = start + rawUrl.length;
+  }
+
+  parts.push(text.slice(cursor));
+  return parts;
+}
+
 export default async function ArticlePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const db = await getDb();
-  const article = await db.collection("articles").findOne({ slug, status: "published" });
+  const article = await db.collection<ArticlePageRecord>("articles").findOne({ slug, status: "published" });
   if (!article) notFound();
 
   await recordArticleView(db, article._id);
 
+  const publishedAt = getArticleDate(article.publishedAt || article.createdAt);
+  const publishedLabel = formatArticleDate(publishedAt);
+  const content = (article.content || "").trim();
+  const paragraphs = content ? content.split(/\r?\n\s*\r?\n/) : [];
+  const wordCount = content.split(/\s+/).filter(Boolean).length;
+  const readTime = Math.max(1, Math.ceil(wordCount / 220));
+  const siteUrl = getSiteUrl();
+  const articleUrl = new URL(`/article/${encodeURIComponent(article.slug)}`, siteUrl).toString();
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "NewsArticle",
+    headline: article.title,
+    description: article.seoDescription || article.excerpt || "",
+    image: article.coverImage ? [article.coverImage] : undefined,
+    datePublished: publishedAt?.toISOString(),
+    author: {
+      "@type": "Person",
+      name: article.author || "ONEXNEWS Desk",
+    },
+    publisher: {
+      "@type": "Organization",
+      name: "ONEXNEWS",
+      url: siteUrl,
+    },
+    articleSection: article.category,
+    mainEntityOfPage: {
+      "@type": "WebPage",
+      "@id": articleUrl,
+    },
+  };
+
   return (
-    <main className="min-h-screen bg-white text-[#102A56]">
+    <main className="min-h-screen bg-white text-[#172033] dark:bg-slate-950 dark:text-slate-100">
       <SiteHeader />
-      <article className="mx-auto max-w-4xl px-5 py-10 sm:px-8 sm:py-16">
-        <Link href="/news" className="inline-flex items-center gap-2 text-xs font-bold text-[#3970B8]">
-          <ArrowLeft size={14} /> All stories
+      <ReadingProgress />
+      <article className="mx-auto max-w-[1080px] px-5 pb-16 pt-8 sm:px-8 sm:pt-12 lg:pb-24">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }}
+        />
+        <Link
+          href="/news"
+          className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 transition hover:text-blue-700 dark:text-slate-300 dark:hover:text-blue-300"
+        >
+          <ArrowLeft size={16} aria-hidden="true" />
+          All stories
         </Link>
-        <div className="mt-8">
-          <span className="rounded-full bg-[#EAF0F8] px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#244B80]">
-            {article.category}
-          </span>
-          <h1 className="mt-5 font-serif text-4xl font-bold leading-tight sm:text-6xl">{article.title}</h1>
-          {article.excerpt && <p className="mt-5 text-lg leading-8 text-[#64748b]">{article.excerpt}</p>}
-          <div className="mt-6 flex items-center gap-3 text-xs text-[#8293aa]">
-            <span className="font-bold text-[#49617f]">{article.author}</span>
-            <span>·</span>
-            <Clock3 size={13} />
-            <span>{new Date(article.publishedAt || article.createdAt).toLocaleDateString()}</span>
+
+        <header className="mx-auto mt-10 max-w-3xl border-b border-slate-200 pb-8 dark:border-slate-800 sm:mt-14 sm:pb-10">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-semibold uppercase tracking-[.15em] text-blue-800 dark:text-blue-300">
+            <span>{article.category}</span>
+            <span aria-hidden="true" className="text-slate-400">/</span>
+            <span className="text-slate-500 dark:text-slate-400">ONEXNEWS</span>
           </div>
-        </div>
+          <h1 className="mt-5 font-serif text-[2.4rem] font-semibold leading-[1.08] tracking-[-.035em] text-slate-950 dark:text-white sm:text-6xl">
+            {article.title}
+          </h1>
+          {article.excerpt && (
+            <p className="mt-6 text-lg leading-8 text-slate-600 dark:text-slate-300 sm:text-xl">
+              {article.excerpt}
+            </p>
+          )}
+          <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-600 dark:text-slate-400">
+            <span className="font-semibold text-slate-900 dark:text-slate-100">{article.author || "ONEXNEWS Desk"}</span>
+            {publishedLabel && (
+              <>
+                <span aria-hidden="true">·</span>
+                <time dateTime={publishedAt?.toISOString()}>{publishedLabel}</time>
+              </>
+            )}
+            <span aria-hidden="true">·</span>
+            <span className="inline-flex items-center gap-1.5">
+              <Clock3 size={14} aria-hidden="true" />
+              {readTime} min read
+            </span>
+          </div>
+        </header>
+
         {article.coverImage && (
-          <img src={article.coverImage} alt={article.title} className="mt-9 max-h-[560px] w-full rounded-3xl object-cover" />
+          <figure className="relative mx-auto mt-9 aspect-[16/9] max-h-[560px] w-full max-w-5xl overflow-hidden bg-slate-100 dark:bg-slate-900 sm:mt-12">
+            <Image
+              src={article.coverImage}
+              alt={article.title}
+              fill
+              sizes="(max-width: 640px) 100vw, (max-width: 1080px) 90vw, 960px"
+              unoptimized
+              className="object-contain"
+            />
+          </figure>
         )}
-        <div className="mt-10 max-w-none text-[#334b69]">
-          {String(article.content).split(/\n\s*\n/).map((paragraph, index) => (
-            <p key={index} className="mb-6 whitespace-pre-wrap text-base leading-8">{paragraph}</p>
+
+        <div className="mx-auto mt-10 max-w-[700px] text-slate-800 dark:text-slate-200 sm:mt-14">
+          {paragraphs.map((paragraph, index) => (
+            <p
+              key={index}
+              className={`mb-7 whitespace-pre-wrap text-[18px] leading-[1.85] sm:text-[19px] ${index === 0 ? "first-letter:float-left first-letter:mr-2 first-letter:font-serif first-letter:text-5xl first-letter:font-semibold first-letter:leading-[.9]" : ""}`}
+            >
+              {renderParagraphLinks(paragraph, index)}
+            </p>
           ))}
         </div>
       </article>
