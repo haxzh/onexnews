@@ -4,8 +4,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft,ImagePlus,LoaderCircle,Save,Send,UploadCloud,X } from "lucide-react";
 type Article={_id?:string;title:string;slug:string;excerpt:string;content:string;category:string;coverImage:string;author:string;tags:string[];status:"draft"|"published";featured:boolean;seoTitle:string;seoDescription:string};
-const empty:Article={title:"",slug:"",excerpt:"",content:"",category:"World",coverImage:"",author:"ONEXNEWS Desk",tags:[],status:"draft",featured:false,seoTitle:"",seoDescription:""};
-const categories=["World","Business","Technology","Politics","Science","Sports","Entertainment","Health","Culture"];
+const empty:Article={title:"",slug:"",excerpt:"",content:"",category:"Latest News",coverImage:"",author:"ONEXNEWS Desk",tags:[],status:"draft",featured:false,seoTitle:"",seoDescription:""};
+const categories=["Latest News","Business","Technology","Politics","Science","Sports","Entertainment","Health","Culture"];
 function slugify(v:string){return v.toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");}
 export default function ArticleEditor({initial}:{initial?:Article}){
  const router=useRouter();const [form,setForm]=useState<Article>(initial||empty);const [tags,setTags]=useState((initial?.tags||[]).join(", "));const [busy,setBusy]=useState(false);const [uploading,setUploading]=useState(false);const [error,setError]=useState("");const [success,setSuccess]=useState("");

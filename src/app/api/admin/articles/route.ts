@@ -3,7 +3,7 @@ import { getDb } from "@/lib/db";
 import { isAdminRequest } from "@/lib/admin-auth";
 import { articleInput } from "@/lib/article-schema";
 
-export const runtime = "nodejs";
+// export const runtime = "nodejs";
 
 export async function GET() {
   if (!await isAdminRequest()) {
