@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { ArrowRight,ArrowUpRight,Clock3 } from "lucide-react";
 import { getDb } from "@/lib/db";
 import SiteHeader from "@/components/layout/site-header";
@@ -9,8 +10,8 @@ import QuickRead from "@/components/screens/home/quick-read";
 import TopicNavigation from "@/components/screens/home/topic-navigation";
 import NewsletterSection from "@/components/screens/home/newsletter-section";
 import WebsiteJsonLd from "@/components/seo/website-json-ld";
-export const dynamic="force-dynamic";
 export default async function Home(){
+ await connection();
  let articles:any[]=[];try{const db=await getDb();articles=await db.collection("articles").find({status:"published"}).sort({featured:-1,publishedAt:-1}).limit(8).toArray();}catch(error){console.error("Homepage article query failed:",error);}
  const featured=articles.find(a=>a.featured)||articles[0];
  const cards=articles.filter(a=>a._id.toString()!==featured?._id.toString()).slice(0,4);
