@@ -1,0 +1,1 @@
+export default function WebsiteJsonLd(){const data={"@context":"https://schema.org","@type":"NewsMediaOrganization","name":"ONEXNEWS","url":process.env.NEXT_PUBLIC_SITE_URL||"https://onexnews.com","description":"Independent perspective. Clear reporting."};return <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(data)}}/>}
