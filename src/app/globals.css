@@ -7,7 +7,8 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-inter);
+  --font-serif: var(--font-playfair);
   --font-mono: var(--font-geist-mono);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
@@ -21,6 +22,7 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-link: var(--link);
   --color-destructive: var(--destructive);
   --color-border: var(--border);
   --color-input: var(--input);
@@ -33,25 +35,52 @@
 
 :root {
   color-scheme: light;
-  --background: #ffffff;
-  --foreground: #0a2348;
+  --background: #fafafa;
+  --foreground: #111827;
+  --surface: #ffffff;
+  --surface-muted: #f3f4f6;
   --card: #ffffff;
-  --card-foreground: #0a2348;
+  --card-foreground: #111827;
   --popover: #ffffff;
-  --popover-foreground: #0a2348;
-  --primary: #09234b;
+  --popover-foreground: #111827;
+  --primary: #0b1f3a;
   --primary-foreground: #ffffff;
-  --secondary: #edf2f8;
-  --secondary-foreground: #09234b;
-  --muted: #f3f6fa;
-  --muted-foreground: #65758c;
-  --accent: #e5edf7;
-  --accent-foreground: #09234b;
+  --secondary: #f3f4f6;
+  --secondary-foreground: #0b1f3a;
+  --muted: #f3f4f6;
+  --muted-foreground: #6b7280;
+  --accent: #e8eef5;
+  --accent-foreground: #0b1f3a;
+  --link: #1d4ed8;
   --destructive: #b42318;
-  --border: #dce4ee;
-  --input: #dce4ee;
-  --ring: #315783;
-  --radius: .65rem;
+  --border: #e5e7eb;
+  --input: #d1d5db;
+  --ring: #1d4ed8;
+  --radius: .25rem;
+}
+
+html.dark {
+  color-scheme: dark;
+  --background: #0b1220;
+  --foreground: #f3f4f6;
+  --surface: #111827;
+  --surface-muted: #1f2937;
+  --card: #111827;
+  --card-foreground: #f3f4f6;
+  --popover: #111827;
+  --popover-foreground: #f3f4f6;
+  --primary: #dbeafe;
+  --primary-foreground: #0b1220;
+  --secondary: #1f2937;
+  --secondary-foreground: #e5e7eb;
+  --muted: #1f2937;
+  --muted-foreground: #9ca3af;
+  --accent: #243247;
+  --accent-foreground: #dbeafe;
+  --link: #93c5fd;
+  --border: #374151;
+  --input: #4b5563;
+  --ring: #93c5fd;
 }
 
 * { box-sizing: border-box; }
@@ -60,16 +89,47 @@ body {
   margin: 0;
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-inter), Arial, Helvetica, sans-serif;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 }
-::selection { background: #c8d7eb; color: #09234b; }
+::selection { background: #c8d7eb; color: var(--primary); }
 a { text-underline-offset: 3px; }
+button, input, select, textarea { font: inherit; }
+button:not(:disabled) { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .lenis, .lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 .lenis.lenis-stopped { overflow: hidden; }
 .lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+
+html.dark body { background: var(--background); color: var(--foreground); }
+html.dark .bg-white { background-color: var(--surface) !important; }
+html.dark [class~="bg-[#fafafa]"],
+html.dark [class~="bg-[#f7f8fa]"],
+html.dark [class~="bg-[#f5f6f8]"],
+html.dark [class~="bg-[#f3f4f6]"],
+html.dark [class~="bg-[#eaf0f8]"] { background-color: var(--surface-muted) !important; }
+html.dark [class~="text-[#111820]"],
+html.dark [class~="text-[#111827]"],
+html.dark [class~="text-[#0a0a0a]"],
+html.dark [class~="text-[#09234b]"],
+html.dark [class~="text-[#0b1f3a]"],
+html.dark [class~="text-[#344b6b]"],
+html.dark [class~="text-[#4c5664]"] { color: var(--foreground) !important; }
+html.dark [class~="border-[#e1e4e8]"],
+html.dark [class~="border-[#e4e7eb]"],
+html.dark [class~="border-[#e5e5e5]"],
+html.dark [class~="border-[#dce4ee]"],
+html.dark [class~="border-[#dfe3e8]"] { border-color: var(--border) !important; }
+html.dark .site-logo { filter: brightness(0) invert(1); }
+
+@keyframes newsroom-drawer-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+.site-mobile-drawer { animation: newsroom-drawer-in 220ms ease-out both; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }

@@ -43,7 +43,7 @@ export async function invalidateNewsroomCache() {
     "assets", "photo-gallery", "entertainment", "health", "culture", "sports",
   ];
   const keys = [
-    "pressbox:home:published:v1",
+    "pressbox:home:published:v2",
     ...categories.map((category) => `pressbox:category:${category}:v1`),
   ];
   try {

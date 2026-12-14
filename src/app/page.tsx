@@ -1,11 +1,28 @@
+import { Suspense } from "react";
+import { io } from "next/cache";
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, BookOpen, BriefcaseBusiness, Camera, Clapperboard, GraduationCap, HeartPulse, Landmark, Newspaper, Sparkles, Trophy } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  BookOpen,
+  BriefcaseBusiness,
+  Camera,
+  GraduationCap,
+  Landmark,
+  Newspaper,
+  Sparkles,
+  HandHeart,
+} from "lucide-react";
+import type { ObjectId } from "mongodb";
 import { getDb } from "@/lib/db";
 import { withRedisCache } from "@/lib/redis-cache";
-import SiteHeader from "@/components/layout/site-header";
+import type { ArticleSummary } from "@/types/article";
+import SiteHeader from "@/components/Navbar/page";
 import SiteFooter from "@/components/layout/site-footer";
 import PressHero from "@/components/screens/home/press-hero";
 import PressReleaseRow from "@/components/blog/press-release-row";
+import NewsletterSection from "@/components/screens/home/newsletter-section";
 import WebsiteJsonLd from "@/components/seo/website-json-ld";
 
 const categories = [
@@ -13,125 +30,329 @@ const categories = [
   { name: "Business", href: "/business", description: "Markets, companies and work", icon: BriefcaseBusiness },
   { name: "Real Estate", href: "/Real State", description: "Property and places", icon: Landmark },
   { name: "Events", href: "/Events", description: "People, moments and gatherings", icon: Sparkles },
+  { name: "Assets", href: "/Assets", description: "Company resources and announcements", icon: Newspaper },
   { name: "Photo & Gallery", href: "/Photo & Gallery", description: "Stories told in pictures", icon: Camera },
-  { name: "Entertainment", href: "/entertainment", description: "Culture and entertainment", icon: Clapperboard },
-  { name: "Health", href: "/health", description: "Health and wellbeing", icon: HeartPulse },
-  { name: "Sports", href: "/sports", description: "Competition and achievement", icon: Trophy },
+  { name: "CSR Activity", href: "/csr-activity", description: "Community and social impact", icon: HandHeart },
 ];
 
 export const instant = false;
 
-async function getHomepageArticles() {
-  return withRedisCache("pressbox:home:published:v1", 60, async () => {
+type DailyViews = { _id: ObjectId; views: number };
+type TrendingStory = { article: ArticleSummary; views: number };
+type HomepageData = { articles: ArticleSummary[]; trending: TrendingStory[] };
+
+async function getHomepageData(): Promise<HomepageData> {
+  return withRedisCache("pressbox:home:published:v2", 60, async () => {
     const db = await getDb();
-    return db.collection("articles")
-      .find({ status: "published" })
-      .sort({ featured: -1, publishedAt: -1, createdAt: -1 })
-      .limit(12)
-      .toArray();
+    const articlesCollection = db.collection<ArticleSummary>("articles");
+    const from = new Date();
+    from.setUTCDate(from.getUTCDate() - 6);
+    const fromDate = from.toISOString().slice(0, 10);
+    const [articles, dailyViews] = await Promise.all([
+      articlesCollection.find({ status: "published" })
+        .sort({ featured: -1, publishedAt: -1, createdAt: -1 })
+        .limit(100)
+        .toArray(),
+      db.collection("dailyStats").aggregate<DailyViews>([
+        { $match: { date: { $gte: fromDate } } },
+        { $group: { _id: "$articleId", views: { $sum: "$views" } } },
+        { $sort: { views: -1 } },
+        { $limit: 6 },
+      ]).toArray(),
+    ]);
+
+    if (!dailyViews.length) return { articles, trending: [] };
+    const trendingArticles = await articlesCollection.find({
+      status: "published",
+      _id: { $in: dailyViews.map(({ _id }) => _id) },
+    }).toArray();
+    const articlesById = new Map(trendingArticles.map((article) => [article._id.toString(), article]));
+    const trending = dailyViews.flatMap(({ _id, views }) => {
+      const article = articlesById.get(_id.toString());
+      return article ? [{ article, views }] : [];
+    });
+
+    return { articles, trending };
   });
 }
 
-export default async function Home() {
-  let articles: any[] = [];
+export default function Home() {
+  return (
+    <main className="min-h-screen bg-white text-[#09234b]">
+      <WebsiteJsonLd />
+      <SiteHeader />
+      <Suspense fallback={<HomeContentFallback />}>
+        <HomeContent />
+      </Suspense>
+      <SiteFooter />
+    </main>
+  );
+}
+
+async function HomeContent() {
+  await io();
+
+  let data: HomepageData = { articles: [], trending: [] };
   let databaseReady = true;
   try {
-    articles = await getHomepageArticles();
+    data = await getHomepageData();
   } catch (error) {
     databaseReady = false;
     console.error("ONEXNEWS homepage data unavailable:", error);
   }
 
+  const { articles, trending } = data;
   const featured = articles.find((article) => article.featured) || articles[0];
   const featuredId = featured?._id?.toString();
+  const heroArticles = articles.slice(0, 7).map((article) => ({
+    slug: article.slug,
+    title: article.title,
+    category: article.category,
+    author: article.author,
+    readTimeMinutes: Math.max(1, Math.ceil((article.content?.trim().split(/\s+/).filter(Boolean).length || 0) / 220)),
+    excerpt: article.excerpt,
+    coverImage: article.coverImage,
+    publishedAt: article.publishedAt instanceof Date ? article.publishedAt.toISOString() : article.publishedAt,
+    createdAt: article.createdAt instanceof Date ? article.createdAt.toISOString() : article.createdAt,
+  }));
   const latest = articles.filter((article) => article._id?.toString() !== featuredId).slice(0, 7);
 
   return (
-    <main className="min-h-screen bg-white text-[#09234b]">
-      <WebsiteJsonLd />
-      <SiteHeader />
-      <PressHero article={featured} />
+    <>
+      <PressHero articles={heroArticles} />
 
-      <section className="border-b border-[#dce4ee] bg-[#f5f7fa]">
+      <section className="border-b border-[#e1e4e8] bg-white">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-x-7 gap-y-3 px-5 py-5 sm:px-8">
-          <span className="mr-1 text-[10px] font-black uppercase tracking-[.2em] text-[#09234b]">Explore topics</span>
-          {categories.slice(0, 6).map((category) => (
-            <Link key={category.name} href={category.href} className="text-[11px] font-semibold text-[#536780] transition hover:text-[#09234b]">
+          <span className="mr-1 text-[9px] font-bold uppercase tracking-[.18em] text-[#687282]">Browse sections</span>
+          {categories.map((category) => (
+            <Link key={category.name} href={category.href} className="text-[11px] font-semibold text-[#4c5664] transition hover:text-[#09234b]">
               {category.name}
             </Link>
           ))}
-          <Link href="/news" className="ml-auto inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-[.14em] text-[#09234b]">
-            All coverage <ArrowUpRight size={13}/>
+          <Link href="/news" className="ml-auto inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-[.14em] text-[#09234b]">
+            All coverage <ArrowUpRight size={13} />
           </Link>
         </div>
       </section>
 
-      <section className="mx-auto grid max-w-[1440px] gap-12 px-5 py-14 sm:px-8 lg:grid-cols-[minmax(0,1fr)_330px] lg:gap-16 lg:py-20">
-        <div>
-          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#dce4ee] pb-6">
+      <section className="mx-auto grid max-w-[1280px] gap-8 px-5 py-10 sm:px-8 sm:py-14 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-12">
+        <div className="min-w-0">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-[#dfe3e8] pb-5">
             <div>
-              <p className="text-[10px] font-black uppercase tracking-[.22em] text-[#73839a]">From the editorial desk</p>
-              <h2 className="mt-2 font-serif text-4xl font-bold tracking-[-.035em] text-[#09234b] sm:text-5xl">Latest coverage</h2>
+              <p className="text-[9px] font-bold uppercase tracking-[.18em] text-[#687282]">From the editorial desk</p>
+              <h2 className="mt-2 font-serif text-3xl font-semibold tracking-[-.03em] text-[#111827] sm:text-4xl">Latest coverage</h2>
             </div>
-            <Link href="/news" className="mb-1 inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[.16em] text-[#09234b] transition hover:text-[#536780]">
-              View all stories <ArrowRight size={14}/>
+            <Link href="/news" className="mb-1 inline-flex items-center gap-2 text-[9px] font-bold uppercase tracking-[.14em] text-[#09234b] transition hover:text-[#526b8b]">
+              View all stories <ArrowRight size={14} />
             </Link>
           </div>
 
           {!databaseReady && (
-            <div className="mt-6 border border-[#dce4ee] bg-[#f5f7fa] p-5 text-sm leading-6 text-[#536780]">
+            <div className="mb-5 border border-[#dce4ee] bg-[#f7f8fa] p-5 text-sm leading-6 text-[#536780]">
               <strong className="text-[#09234b]">The news feed is temporarily unavailable.</strong>
-              <br/>Please check the MongoDB Atlas connection settings and try again.
+              <br />Please check the MongoDB Atlas connection settings and try again.
             </div>
           )}
 
-          {latest.length === 0 && databaseReady ? (
-            <div className="mt-7 border border-dashed border-[#c7d3e2] bg-[#f7f9fc] px-6 py-14 text-center">
-              <Newspaper className="mx-auto text-[#7186a1]" size={30}/>
+          {databaseReady && latest.length === 0 ? (
+            <div className="border border-dashed border-[#c7d3e2] bg-[#f7f8fa] px-6 py-14 text-center">
+              <Newspaper className="mx-auto text-[#7186a1]" size={30} />
               <h3 className="mt-4 font-serif text-2xl font-bold text-[#09234b]">The newsroom starts here.</h3>
               <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#687a91]">Published stories will appear here. Your editorial team can add the first story from the newsroom dashboard.</p>
-              <Link href="/admin/articles/new" className="mt-6 inline-flex items-center gap-2 bg-[#09234b] px-5 py-3 text-[10px] font-black uppercase tracking-[.15em] text-white transition hover:bg-[#183b68]">
-                Create a story <ArrowUpRight size={14}/>
+              <Link href="/admin/articles/new" className="mt-6 inline-flex items-center gap-2 bg-[#09234b] px-5 py-3 text-[10px] font-bold uppercase tracking-[.14em] text-white transition hover:bg-[#183b68]">
+                Create a story <ArrowUpRight size={14} />
               </Link>
             </div>
-          ) : (
-            <div className="mt-2">
-              {latest.map((article) => <PressReleaseRow key={article._id.toString()} article={article}/>)}
+          ) : databaseReady ? (
+            <div className="grid gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">
+              {latest.map((article) => <PressReleaseRow key={article._id.toString()} article={article} />)}
             </div>
-          )}
+          ) : null}
         </div>
 
-        <aside className="space-y-10">
-          <section className="border-t-[3px] border-[#09234b] pt-5">
-            <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[.2em] text-[#71839a]">
-              <BookOpen size={14}/> Browse the newsroom
+        <aside className="h-fit border-t-2 border-[#0b1f3a] bg-[#f3f4f6] px-5 py-5">
+          <div className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[.17em] text-[#687282]">
+            <BookOpen size={14} /> Browse the newsroom
+          </div>
+          <h2 className="mt-3 font-serif text-2xl font-semibold tracking-[-.02em]">Explore topics</h2>
+          <div className="mt-4 divide-y divide-[#e1e4e8]">
+            {categories.map(({ name, href, description, icon: Icon }, index) => (
+              <Link key={name} href={href} className="group flex items-center gap-3 py-3">
+                <span className="grid h-9 w-9 shrink-0 place-items-center border border-[#d1d5db] bg-white text-[#0b1f3a] transition group-hover:border-[#0b1f3a] group-hover:bg-[#0b1f3a] group-hover:text-white"><Icon size={16} /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-xs font-bold text-[#111827]">{name}</span>
+                  <span className="mt-1 block text-[9px] text-[#77808c]">{description}</span>
+                </span>
+                <span className="text-[9px] text-[#a0a9b5]">0{index + 1}</span>
+              </Link>
+            ))}
+          </div>
+        </aside>
+      </section>
+
+      {databaseReady && <TrendingSection stories={trending} />}
+
+      {databaseReady && (
+        <section className="mx-auto max-w-[1280px] px-5 py-10 sm:px-8 sm:py-14">
+          <SectionHeading eyebrow="Selected by our editors" title="Editor's picks" href="/news" />
+          {articles.some((article) => article.featured) ? (
+            <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+              {articles.filter((article) => article.featured).slice(0, 4).map((article) => (
+                <PressReleaseRow key={article._id.toString()} article={article} />
+              ))}
             </div>
-            <h2 className="mt-3 font-serif text-3xl font-bold tracking-[-.03em]">Explore by topic</h2>
-            <div className="mt-5 divide-y divide-[#e1e7ef]">
-              {categories.map(({ name, href, description, icon: Icon }, index) => (
-                <Link key={name} href={href} className="group flex items-center gap-3 py-4">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center bg-[#f0f4f8] text-[#09234b] transition group-hover:bg-[#09234b] group-hover:text-white"><Icon size={17}/></span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[13px] font-bold text-[#09234b]">{name}</span>
-                    <span className="mt-1 block text-[10px] text-[#8290a2]">{description}</span>
-                  </span>
-                  <span className="text-[10px] text-[#a0adbd]">0{index + 1}</span>
-                </Link>
+          ) : (
+            <p className="border-y border-[#e5e7eb] py-8 text-sm text-[#6b7280]">Editor-selected stories will appear here.</p>
+          )}
+        </section>
+      )}
+
+      {databaseReady && categories.map((category) => {
+        const categoryArticles = articles
+          .filter((article) => article.category.toLowerCase() === category.name.toLowerCase())
+          .slice(0, 4);
+        if (!categoryArticles.length) return null;
+
+        return (
+          <section key={category.name} className="mx-auto max-w-[1280px] px-5 py-8 sm:px-8 sm:py-10">
+            <SectionHeading eyebrow="Latest stories" title={category.name} href={category.href} />
+            <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+              {categoryArticles.map((article) => (
+                <PressReleaseRow key={article._id.toString()} article={article} />
               ))}
             </div>
           </section>
+        );
+      })}
 
-          <section className="bg-[#09234b] p-7 text-white">
-            <p className="text-[10px] font-black uppercase tracking-[.2em] text-white/55">ONEXNEWS</p>
-            <h3 className="mt-4 font-serif text-3xl font-bold leading-tight">The story is always moving.</h3>
-            <p className="mt-3 text-sm leading-6 text-white/65">Stay connected to the latest coverage, newsroom updates and stories worth your time.</p>
-            <Link href="/news" className="mt-6 inline-flex items-center gap-2 border-b border-white/40 pb-2 text-[10px] font-black uppercase tracking-[.16em] text-white transition hover:border-white">
-              Discover more <ArrowUpRight size={14}/>
+      {databaseReady && <PhotoGallerySection articles={articles} />}
+      <NewsletterSection />
+    </>
+  );
+}
+
+function SectionHeading({ eyebrow, title, href }: { eyebrow: string; title: string; href: string }) {
+  return (
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b border-[#e5e7eb] pb-4">
+      <div>
+        <p className="text-[9px] font-bold uppercase tracking-[.18em] text-[#6b7280]">{eyebrow}</p>
+        <h2 className="mt-2 font-serif text-2xl font-semibold tracking-[-.02em] text-[#111827] sm:text-3xl">{title}</h2>
+      </div>
+      <Link href={href} className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[.12em] text-[#1d4ed8] hover:underline">
+        View all <ArrowUpRight size={13} />
+      </Link>
+    </div>
+  );
+}
+
+function TrendingSection({ stories }: { stories: TrendingStory[] }) {
+  return (
+    <section className="border-y border-[#e5e7eb] bg-white">
+      <div className="mx-auto grid max-w-[1280px] gap-8 px-5 py-10 sm:px-8 sm:py-14 lg:grid-cols-[220px_1fr]">
+        <div>
+          <p className="text-[9px] font-bold uppercase tracking-[.18em] text-[#1d4ed8]">The last 7 days</p>
+          <h2 className="mt-2 font-serif text-3xl font-semibold tracking-[-.03em] text-[#111827]">Trending now</h2>
+          <p className="mt-3 text-sm leading-6 text-[#6b7280]">Stories readers are spending time with this week.</p>
+        </div>
+        {stories.length ? (
+          <ol className="divide-y divide-[#e5e7eb] border-y border-[#e5e7eb]">
+            {stories.map(({ article, views }, index) => (
+              <li key={article._id.toString()}>
+                <Link href={`/article/${article.slug}`} className="group flex items-center gap-5 py-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d4ed8]">
+                  <span className="font-serif text-3xl font-semibold text-[#9ca3af]">{String(index + 1).padStart(2, "0")}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[9px] font-bold uppercase tracking-[.15em] text-[#1d4ed8]">{article.category}</span>
+                    <span className="mt-1 block font-serif text-lg font-semibold leading-snug text-[#111827] group-hover:text-[#1d4ed8]">{article.title}</span>
+                  </span>
+                  <span className="hidden shrink-0 text-[10px] text-[#6b7280] sm:block">{views.toLocaleString()} reads</span>
+                  <ArrowUpRight size={16} className="shrink-0 text-[#9ca3af] group-hover:text-[#1d4ed8]" />
+                </Link>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="border-y border-[#e5e7eb] py-8 text-sm text-[#6b7280]">
+            Stories will appear here as readers visit the newsroom.
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function PhotoGallerySection({ articles }: { articles: ArticleSummary[] }) {
+  const photos = articles.filter((article) => article.category.toLowerCase() === "photo & gallery" && article.coverImage).slice(0, 6);
+  if (!photos.length) return null;
+
+  return (
+    <section className="mx-auto max-w-[1280px] px-5 py-10 sm:px-8 sm:py-14">
+      <SectionHeading eyebrow="In pictures" title="Photo & Gallery" href="/Photo & Gallery" />
+      <div className="grid auto-rows-[140px] grid-cols-2 gap-3 sm:auto-rows-[180px] sm:grid-cols-3 lg:grid-cols-4">
+        {photos.map((article, index) => {
+          const coverImage = article.coverImage;
+          if (!coverImage) return null;
+
+          return (
+            <Link
+              key={article._id.toString()}
+              href={`/article/${article.slug}`}
+              className={`group relative isolate overflow-hidden bg-[#0b1f3a] ${index === 0 ? "col-span-2 row-span-2" : ""}`}
+            >
+              <Image
+                src={coverImage}
+                alt={article.title}
+                fill
+                sizes={index === 0 ? "(max-width: 640px) 100vw, 50vw" : "(max-width: 640px) 50vw, 25vw"}
+                unoptimized
+                className="object-cover transition duration-500 group-hover:scale-105"
+              />
+              <span className="absolute inset-0 bg-gradient-to-t from-[#071b38]/85 via-transparent to-transparent" />
+              <span className="absolute inset-x-0 bottom-0 p-4 font-serif text-base font-semibold leading-snug text-white sm:text-lg">
+                {article.title}
+              </span>
             </Link>
-          </section>
-        </aside>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function HomeContentFallback() {
+  return (
+    <div aria-label="Loading newsroom" aria-live="polite" role="status">
+      <div className="min-h-[460px] animate-pulse bg-[#09234b] sm:min-h-[560px]" />
+      <div aria-hidden="true" className="flex h-[60px] items-center gap-6 overflow-hidden border-b border-[#e1e4e8] px-5 sm:px-8">
+        {[0, 1, 2, 3, 4, 5].map((item) => <div key={item} className="h-3 w-20 shrink-0 animate-pulse bg-[#e8ebef]" />)}
+      </div>
+      <section aria-hidden="true" className="mx-auto grid max-w-[1280px] gap-8 px-5 py-10 sm:px-8 sm:py-14 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-12">
+        <div>
+          <div className="mb-6 space-y-3 border-b border-[#e1e4e8] pb-5">
+            <div className="h-3 w-40 animate-pulse bg-[#e8ebef]" />
+            <div className="h-9 w-56 animate-pulse bg-[#e8ebef]" />
+          </div>
+          <div className="grid gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">
+            {[0, 1, 2, 3, 4, 5].map((item) => (
+              <div key={item} className="space-y-3">
+                <div className="aspect-[1.42] animate-pulse bg-[#e8ebef]" />
+                <div className="h-5 w-4/5 animate-pulse bg-[#e8ebef]" />
+                <div className="h-3 w-2/5 animate-pulse bg-[#e8ebef]" />
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="hidden h-[420px] animate-pulse bg-[#f3f4f6] lg:block" />
       </section>
-      <SiteFooter />
-    </main>
+      <div aria-hidden="true" className="h-[240px] animate-pulse border-y border-[#e5e7eb] bg-[#f3f4f6]" />
+      <section aria-hidden="true" className="mx-auto grid max-w-[1280px] gap-6 px-5 py-10 sm:px-8 sm:py-14 sm:grid-cols-2 xl:grid-cols-4">
+        {[0, 1, 2, 3].map((item) => (
+          <div key={item} className="space-y-3">
+            <div className="aspect-[1.42] animate-pulse bg-[#e8ebef]" />
+            <div className="h-5 w-4/5 animate-pulse bg-[#e8ebef]" />
+          </div>
+        ))}
+      </section>
+      <div aria-hidden="true" className="h-[180px] animate-pulse bg-[#f3f4f6]" />
+    </div>
   );
 }
