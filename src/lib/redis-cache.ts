@@ -13,13 +13,9 @@ function getRedis(): Redis | null {
 
 /**
  * Read-through cache. Redis is optional: when it is not configured or is
- * temporarily unavailable, the database loader remains the source of truth.
+ * temporarily unavailable, MongoDB remains the source of truth.
  */
-export async function withRedisCache<T>(
-  key: string,
-  ttlSeconds: number,
-  loader: () => Promise<T>,
-): Promise<T> {
+export async function withRedisCache<T>(key: string, ttlSeconds: number, loader: () => Promise<T>): Promise<T> {
   const redis = getRedis();
   if (!redis) return loader();
 
@@ -39,12 +35,20 @@ export async function withRedisCache<T>(
   return value;
 }
 
-export async function invalidateRedisCache(...keys: string[]) {
+export async function invalidateNewsroomCache() {
   const redis = getRedis();
-  if (!redis || keys.length === 0) return;
+  if (!redis) return;
+  const categories = [
+    "all", "education", "business", "real-estate", "real-state", "events",
+    "assets", "photo-gallery", "entertainment", "health", "culture", "sports",
+  ];
+  const keys = [
+    "pressbox:home:published:v1",
+    ...categories.map((category) => `pressbox:category:${category}:v1`),
+  ];
   try {
     await redis.del(...keys);
   } catch (error) {
-    console.warn("Redis cache invalidation failed:", error);
+    console.warn("Redis newsroom cache invalidation failed:", error);
   }
 }
