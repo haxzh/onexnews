@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ObjectId } from "mongodb";
 import { getDb } from "@/lib/db";
 import { isAdminRequest } from "@/lib/admin-auth";
 import { articleInput } from "@/lib/article-schema";
