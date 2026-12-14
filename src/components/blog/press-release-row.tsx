@@ -10,12 +10,12 @@ export default function PressReleaseRow({ article }: { article: any }) {
         {article.coverImage ? (
           <Image src={article.coverImage} alt={article.title} fill sizes="(max-width: 640px) 100vw, 220px" className="object-cover transition duration-700 ease-out group-hover:scale-[1.04]"/>
         ) : (
-          <span className="grid h-full place-items-center font-serif text-3xl font-bold tracking-tight text-[#9aabc0]">PRESS BOX</span>
+          <span className="grid h-full place-items-center font-serif text-3xl font-bold tracking-tight text-[#9aabc0]">ONEXNEWS</span>
         )}
       </Link>
       <div className="flex min-w-0 flex-col justify-center">
         <div className="mb-3 flex flex-wrap items-center gap-2 text-[9px] font-black uppercase tracking-[.19em] text-[#687c96]">
-          <span>{article.category}</span><span className="text-[#b7c2d0]">/</span><span>PRESS BOX</span>
+          <span>{article.category}</span><span className="text-[#b7c2d0]">/</span><span>ONEXNEWS</span>
         </div>
         <Link href={"/article/" + article.slug}>
           <h3 className="font-serif text-[22px] font-bold leading-[1.2] tracking-[-.02em] text-[#09234b] transition group-hover:text-[#526b8b] sm:text-[26px]">{article.title}</h3>

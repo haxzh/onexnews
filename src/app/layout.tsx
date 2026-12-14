@@ -9,19 +9,19 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 export const metadata: Metadata = {
   metadataBase: process.env.NEXT_PUBLIC_SITE_URL ? new URL(process.env.NEXT_PUBLIC_SITE_URL) : undefined,
   title: {
-    default: "PRESS BOX | News, stories & media",
-    template: "%s | PRESS BOX",
+    default: "ONEXNEWS | News, stories & media",
+    template: "%s | ONEXNEWS",
   },
   description: "A modern newsroom for the stories, people and ideas shaping what comes next.",
   openGraph: {
     type: "website",
-    title: "PRESS BOX",
+    title: "ONEXNEWS",
     description: "News, stories and media from the newsroom.",
-    siteName: "PRESS BOX",
+    siteName: "ONEXNEWS",
   },
   twitter: {
     card: "summary_large_image",
-    title: "PRESS BOX",
+    title: "ONEXNEWS",
     description: "News, stories and media from the newsroom.",
   },
 };

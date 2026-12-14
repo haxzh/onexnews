@@ -42,7 +42,7 @@ export default async function CategoryPage({ category, title, searchTerm }: { ca
       <SiteHeader/>
       <section className="bg-[#09234b] text-white">
         <div className="mx-auto max-w-[1440px] px-5 py-16 sm:px-8 sm:py-20">
-          <p className="mb-4 text-[10px] font-black uppercase tracking-[.22em] text-white/55">PRESS BOX <span className="mx-2 text-white/30">/</span> Newsroom directory</p>
+          <p className="mb-4 text-[10px] font-black uppercase tracking-[.22em] text-white/55">ONEXNEWS <span className="mx-2 text-white/30">/</span> Newsroom directory</p>
           <h1 className="font-serif text-5xl font-bold tracking-[-.04em] sm:text-7xl">{title}</h1>
           <p className="mt-5 max-w-xl text-sm leading-7 text-white/70">The latest reporting, updates and perspectives from our {title.toLowerCase()} desk.</p>
         </div>

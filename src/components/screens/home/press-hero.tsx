@@ -15,8 +15,8 @@ export default function PressHero({ article }: { article: any }) {
           className="absolute inset-0 -z-20 h-full w-full object-cover"
         />
       )}
-      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#06162e]/95 via-[#09234b]/75 to-[#09234b]/20"/>
-      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#06162e]/70 via-transparent to-[#06162e]/15"/>
+      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#101820]/75 via-[#101820]/40 to-[#101820]/10"/>
+      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#101820]/65 via-transparent to-[#101820]/10"/>
       <div className="mx-auto flex min-h-[520px] max-w-[1440px] items-end px-5 pb-14 pt-24 sm:min-h-[650px] sm:px-8 sm:pb-20 lg:px-10">
         <div className="max-w-4xl text-white">
           <div className="mb-6 flex flex-wrap items-center gap-3">
@@ -44,7 +44,7 @@ export default function PressHero({ article }: { article: any }) {
         </div>
       </div>
       <div className="absolute right-8 top-9 hidden items-center gap-2 text-[9px] font-black uppercase tracking-[.24em] text-white/60 lg:flex">
-        PRESS BOX <MoveUpRight size={13}/>
+        ONEXNEWS <MoveUpRight size={13}/>
       </div>
     </section>
   );

@@ -39,7 +39,7 @@ export default async function Home() {
     articles = await getHomepageArticles();
   } catch (error) {
     databaseReady = false;
-    console.error("PRESS BOX homepage data unavailable:", error);
+    console.error("ONEXNEWS homepage data unavailable:", error);
   }
 
   const featured = articles.find((article) => article.featured) || articles[0];
@@ -122,7 +122,7 @@ export default async function Home() {
           </section>
 
           <section className="bg-[#09234b] p-7 text-white">
-            <p className="text-[10px] font-black uppercase tracking-[.2em] text-white/55">PRESS BOX</p>
+            <p className="text-[10px] font-black uppercase tracking-[.2em] text-white/55">ONEXNEWS</p>
             <h3 className="mt-4 font-serif text-3xl font-bold leading-tight">The story is always moving.</h3>
             <p className="mt-3 text-sm leading-6 text-white/65">Stay connected to the latest coverage, newsroom updates and stories worth your time.</p>
             <Link href="/news" className="mt-6 inline-flex items-center gap-2 border-b border-white/40 pb-2 text-[10px] font-black uppercase tracking-[.16em] text-white transition hover:border-white">

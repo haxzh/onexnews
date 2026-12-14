@@ -20,17 +20,17 @@ export default function SiteHeader() {
     <header className="sticky top-0 z-40 w-full bg-white text-[#09234b] shadow-[0_2px_12px_rgba(9,35,75,.06)]">
       <div className="bg-[#071b38] text-white">
         <div className="mx-auto flex h-8 max-w-[1440px] items-center justify-between px-4 text-[9px] font-bold uppercase tracking-[.19em] sm:px-7 lg:px-10">
-          <span className="text-white/90">PRESS BOX <span className="ml-2 font-medium tracking-[.12em] text-white/50">Newsroom & media centre</span></span>
+          <span className="text-white/90">ONEXNEWS <span className="ml-2 font-medium tracking-[.12em] text-white/50">Newsroom & media centre</span></span>
           <Link href="/admin/login" className="inline-flex items-center gap-1.5 text-white/70 transition hover:text-white">Editorial login <ArrowUpRight size={11}/></Link>
         </div>
       </div>
 
       <div className="border-b border-[#dce4ee]">
         <div className="mx-auto flex min-h-[86px] max-w-[1440px] items-center justify-between gap-5 px-4 py-3 sm:px-7 lg:px-10">
-          <Link href="/" aria-label="PRESS BOX home" className="flex shrink-0 items-center gap-3">
-            <Image src={onexLogo} alt="PRESS BOX" priority className="h-[48px] w-[88px] object-contain sm:h-[54px] sm:w-[104px]"/>
+          <Link href="/" aria-label="ONEXNEWS home" className="flex shrink-0 items-center gap-3">
+            <Image src={onexLogo} alt="ONEXNEWS" priority className="h-[48px] w-[88px] object-contain sm:h-[54px] sm:w-[104px]"/>
             <span className="h-10 w-px bg-[#d7e0ec]"/>
-            <span className="whitespace-nowrap text-[20px] font-extrabold tracking-[-.045em] text-[#09234b] sm:text-[23px]">PRESS BOX</span>
+            <span className="whitespace-nowrap text-[20px] font-extrabold tracking-[-.045em] text-[#09234b] sm:text-[23px]">ONEXNEWS</span>
           </Link>
 
           <form action="/news" role="search" className="hidden w-full max-w-[440px] flex-1 md:block">

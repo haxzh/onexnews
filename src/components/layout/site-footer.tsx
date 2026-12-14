@@ -16,7 +16,7 @@ export default function SiteFooter() {
         <div>
           <Link href="/" className="inline-flex items-center gap-3">
             <span className="grid h-11 w-11 place-items-center border border-white/25 text-white"><Newspaper size={21}/></span>
-            <span className="text-[25px] font-black tracking-[-.055em]">PRESS BOX</span>
+            <span className="text-[25px] font-black tracking-[-.055em]">ONEXNEWS</span>
           </Link>
           <p className="mt-5 max-w-lg text-sm leading-7 text-white/65">
             A modern newsroom for the stories, people and ideas shaping what comes next. Explore the latest coverage, discover our topics and connect with the editorial desk.
@@ -41,7 +41,7 @@ export default function SiteFooter() {
       </div>
       <div className="border-t border-white/10">
         <div className="mx-auto flex max-w-[1440px] flex-col justify-between gap-2 px-5 py-5 text-[10px] text-white/45 sm:flex-row sm:px-8">
-          <span>© Onex PressBox. All rights reserved.</span>
+          <span>© ONEXNEWS. All rights reserved.</span>
           <span>Independent reporting. Clear perspective.</span>
         </div>
       </div>
