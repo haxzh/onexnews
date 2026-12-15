@@ -10,13 +10,14 @@ import SiteFooter from "@/components/layout/site-footer";
 import PressReleaseRow from "@/components/blog/press-release-row";
 
 const topics = [
-  ["Latest News", "/news"],
+  ["Latest News", "/latest-news"],
   ["Education", "/Education"],
   ["Business", "/business"],
-  ["Real Estate", "/Real State"],
+  ["Real State", "/Real State"],
   ["Events", "/Events"],
   ["Assets", "/Assets"],
-  ["Photo & Gallery", "/Photo & Gallery"],
+  ["Photo & Gallery", "/photo-gallery"],
+  ["Corporate News", "/corporate-news"],
   ["CSR Activity", "/CSR Activity"],
 
 ];
@@ -114,18 +115,23 @@ async function CategoryStories({ category, title, normalizedSearch }: CategorySt
   const articles = await withRedisCache(cacheKey, 90, async () => {
     const db = await getDb();
     const filter: Record<string, unknown> = { status: "published" };
-    if (category) filter.category = { $regex: "^" + category + "$", $options: "i" };
+    const conditions: Record<string, unknown>[] = [];
+    if (category) {
+      const categoryMatch = { $regex: "^" + category + "$", $options: "i" };
+      conditions.push({ $or: [{ category: categoryMatch }, { categories: categoryMatch }] });
+    }
     if (normalizedSearch) {
       const safeSearch = normalizedSearch.replace(/[^a-zA-Z0-9 -]/g, "");
       if (safeSearch) {
-        filter.$or = [
+        conditions.push({ $or: [
           { title: { $regex: safeSearch, $options: "i" } },
           { excerpt: { $regex: safeSearch, $options: "i" } },
           { content: { $regex: safeSearch, $options: "i" } },
           { tags: { $regex: safeSearch, $options: "i" } },
-        ];
+        ] });
       }
     }
+    if (conditions.length) filter.$and = conditions;
     return db.collection<ArticleSummary>("articles").find(filter).sort({ featured: -1, publishedAt: -1, createdAt: -1 }).limit(40).toArray();
   });
 

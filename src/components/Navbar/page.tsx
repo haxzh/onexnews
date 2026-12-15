@@ -21,10 +21,10 @@ type NavigationSection = {
 const sections: NavigationSection[] = [
   { name: "Latest News", href: "/latest-news" },
   { name: "Education", href: "/Education" },
-  { name: "Real Estate", href: "/Real Estate" },
+  { name: "Real Estate", href: "/Real State" },
   { name: "Events", href: "/Events" },
   { name: "Assets", href: "/Assets" },
-  { name: "Photo & Gallery", href: "/Photo & Gallery" },
+  { name: "Photo & Gallery", href: "/photo-gallery" },
   { name: "Corporate News", href: "/corporate-news" },
   { name: "CSR Activity", href: "/csr-activity" },
 ];
@@ -159,7 +159,7 @@ export default function SiteHeader() {
               </span>
             </div>
             <div className="flex items-center gap-6 font-medium text-white/80">
-              <Link href="/Photo & Gallery" className={`transition hover:text-white ${FOCUS_RING}`}>
+              <Link href="/photo-gallery" className={`transition hover:text-white ${FOCUS_RING}`}>
                 Media Library
               </Link>
               <Link
@@ -412,7 +412,7 @@ export default function SiteHeader() {
             </nav>
 
             <div className="grid gap-1 border-t border-[#e5e9f0] px-5 pt-3 dark:border-slate-700">
-              <Link href="/Photo & Gallery" className="rounded-lg px-3 py-2 text-sm font-semibold text-[#374151] hover:bg-[#f3f6fb] dark:text-slate-200 dark:hover:bg-slate-800">
+              <Link href="/photo-gallery" className="rounded-lg px-3 py-2 text-sm font-semibold text-[#374151] hover:bg-[#f3f6fb] dark:text-slate-200 dark:hover:bg-slate-800">
                 Media Library
               </Link>
               <Link href="/news" className="rounded-lg px-3 py-2 text-sm font-semibold text-[#374151] hover:bg-[#f3f6fb] dark:text-slate-200 dark:hover:bg-slate-800">

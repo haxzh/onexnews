@@ -22,7 +22,7 @@ ONEXNEWS is a responsive digital newsroom and news-publishing website. Readers b
 - Searchable news archives with category, author, tag, date-range, and popularity filters; individual article pages.
 - Author and topic archives, plus generated `sitemap.xml`, `robots.txt`, and `rss.xml`.
 - Article reading progress, related topic links, view/like/bookmark actions, sharing, and moderated comments.
-- Category pages for Education, Business, Real Estate, Events, Assets, Photo & Gallery, and CSR Activity.
+- Category pages for Education, Business, Real Estate, Events, Assets, photo-gallery, and CSR Activity.
 - Trending, about, contact, editorial-policy, privacy-policy, and terms pages.
 - Responsive navigation and newsroom links for readers.
 

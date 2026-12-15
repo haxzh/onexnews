@@ -7,7 +7,8 @@ const coverageLinks = [
   ["Real Estate", "/Real State"],
   ["Events", "/Events"],
   ["Assets", "/Assets"],
-  ["Photo & Gallery", "/Photo & Gallery"],
+  ["Photo & Gallery", "/photo-gallery"],
+  ["Corporate News", "/corporate-news"],
   ["CSR Activity", "/csr-activity"],
 ];
 

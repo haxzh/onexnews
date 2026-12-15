@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { ObjectId } from "mongodb";
 import { z } from "zod";
 import { isAdminRequest } from "@/lib/admin-auth";
 import { getDb } from "@/lib/db";
@@ -19,7 +20,18 @@ export async function GET() {
     const collection = db.collection("articles");
     const [categories, authors, tags] = await Promise.all([
       collection.aggregate<{ _id: string; count: number }>([
-        { $group: { _id: "$category", count: { $sum: 1 } } },
+        {
+          $project: {
+            categoryNames: {
+              $setUnion: [
+                { $cond: [{ $isArray: "$categories" }, "$categories", []] },
+                ["$category"],
+              ],
+            },
+          },
+        },
+        { $unwind: "$categoryNames" },
+        { $group: { _id: "$categoryNames", count: { $sum: 1 } } },
         { $sort: { _id: 1 } },
       ]).toArray(),
       collection.aggregate<{ _id: string; count: number }>([
@@ -66,7 +78,10 @@ export async function PATCH(request: NextRequest) {
     const db = await getDb();
     const collection = db.collection("articles");
     const field = fields[parsed.data.type];
-    const existing = await collection.countDocuments({ [field]: parsed.data.to });
+    const duplicateFilter = parsed.data.type === "category"
+      ? { $or: [{ category: parsed.data.to }, { categories: parsed.data.to }] }
+      : { [field]: parsed.data.to };
+    const existing = await collection.countDocuments(duplicateFilter);
     if (existing) return NextResponse.json({ error: `“${parsed.data.to}” is already in use.` }, { status: 409 });
 
     let updated = 0;
@@ -76,6 +91,32 @@ export async function PATCH(request: NextRequest) {
       const operations = affected.map((article) => {
         const tags = [...new Set((article.tags || []).map((tag: string) => tag === parsed.data.from ? parsed.data.to : tag))];
         return { updateOne: { filter: { _id: article._id }, update: { $set: { tags, updatedAt: new Date() } } } };
+      });
+      const result = await collection.bulkWrite(operations);
+      updated = result.modifiedCount;
+    } else if (parsed.data.type === "category") {
+      const affected = await collection.find<{ _id: ObjectId; category: string; categories?: string[] }>(
+        { $or: [{ category: parsed.data.from }, { categories: parsed.data.from }] },
+        { projection: { _id: 1, category: 1, categories: 1 } },
+      ).toArray();
+      if (!affected.length) return NextResponse.json({ error: "No articles use this category." }, { status: 404 });
+      const operations = affected.map((article) => {
+        const categories = Array.from(new Set(
+          (article.categories?.length ? article.categories : [article.category])
+            .map((category) => category === parsed.data.from ? parsed.data.to : category),
+        ));
+        return {
+          updateOne: {
+            filter: { _id: article._id },
+            update: {
+              $set: {
+                category: article.category === parsed.data.from ? parsed.data.to : article.category,
+                categories,
+                updatedAt: new Date(),
+              },
+            },
+          },
+        };
       });
       const result = await collection.bulkWrite(operations);
       updated = result.modifiedCount;

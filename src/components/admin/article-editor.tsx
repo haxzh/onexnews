@@ -24,6 +24,7 @@ type Article = {
   excerpt: string;
   content: string;
   category: string;
+  categories?: string[];
   coverImage: string;
   author: string;
   tags: string[];
@@ -33,12 +34,15 @@ type Article = {
   seoDescription: string;
 };
 
-const empty: Article = {
+type ArticleForm = Omit<Article, "categories"> & { categories: string[] };
+
+const empty: ArticleForm = {
   title: "",
   slug: "",
   excerpt: "",
   content: "",
   category: "Latest News",
+  categories: ["Latest News"],
   coverImage: "",
   author: "ONEXNEWS Desk",
   tags: [],
@@ -55,7 +59,8 @@ const categories = [
   "Real State",
   "Events",
   "Assets",
-  "Photo & Gallery",
+  "photo-gallery",
+  "Corporate News",
   "CSR Activity",
 ];
 
@@ -68,13 +73,19 @@ function slugify(value: string) {
 
 export default function ArticleEditor({ initial }: { initial?: Article }) {
   const router = useRouter();
-  const [form, setForm] = useState<Article>(initial || empty);
+  const initialCategories = initial?.categories?.length ? initial.categories : [initial?.category || empty.category];
+  const [form, setForm] = useState<ArticleForm>(() => ({
+    ...empty,
+    ...initial,
+    category: initialCategories[0],
+    categories: initialCategories,
+  }));
   const [educationProgram, setEducationProgram] = useState(() =>
-    initial?.category === "Education" ? findEducationProgram(initial.tags) || "" : ""
+    initialCategories.includes("Education") ? findEducationProgram(initial?.tags) || "" : ""
   );
   const [tags, setTags] = useState(() =>
     (initial?.tags || [])
-      .filter((tag) => !(initial?.category === "Education" && isEducationProgramTag(tag)))
+      .filter((tag) => !(initialCategories.includes("Education") && isEducationProgramTag(tag)))
       .join(", ")
   );
   const [busy, setBusy] = useState(false);
@@ -83,8 +94,30 @@ export default function ArticleEditor({ initial }: { initial?: Article }) {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  function update<K extends keyof Article>(key: K, value: Article[K]) {
+  function update<K extends keyof ArticleForm>(key: K, value: ArticleForm[K]) {
     setForm((current) => ({ ...current, [key]: value }));
+  }
+
+  function updateCategorySelection(category: string, selected: boolean) {
+    setForm((current) => {
+      const nextCategories = category === "Latest News" && selected
+        ? ["Latest News"]
+        : selected
+          ? Array.from(new Set([...current.categories.filter((item) => item !== "Latest News"), category]))
+          : current.categories.filter((item) => item !== category);
+      if (!nextCategories.length) nextCategories.push("Latest News");
+      return { ...current, category: nextCategories[0], categories: nextCategories };
+    });
+
+    if (category === "Education") {
+      if (selected) {
+        const currentTags = tags.split(",").map((tag) => tag.trim()).filter(Boolean);
+        setEducationProgram(findEducationProgram(currentTags) || "");
+        setTags(currentTags.filter((tag) => !isEducationProgramTag(tag)).join(", "));
+      } else {
+        setEducationProgram("");
+      }
+    }
   }
 
   async function uploadMedia(file: File, kind: "image" | "video") {
@@ -143,8 +176,8 @@ export default function ArticleEditor({ initial }: { initial?: Article }) {
         ? "draft"
         : form.status;
     const articleTags = tags.split(",").map((tag) => tag.trim()).filter(Boolean)
-      .filter((tag) => !(form.category === "Education" && isEducationProgramTag(tag)));
-    if (form.category === "Education" && educationProgram) articleTags.push(educationProgram);
+      .filter((tag) => !(form.categories.includes("Education") && isEducationProgramTag(tag)));
+    if (form.categories.includes("Education") && educationProgram) articleTags.push(educationProgram);
     const payload = { ...form, status, tags: articleTags };
 
     try {
@@ -281,27 +314,28 @@ export default function ArticleEditor({ initial }: { initial?: Article }) {
               <p className="text-[9px] font-bold uppercase tracking-[.16em] text-[#687282]">Publishing</p>
               <h3 className="mt-1 font-serif text-lg font-bold text-[#111820]">Story settings</h3>
             </div>
-            <label className="block text-xs font-bold text-[#344054]">
-              Category
-              <select
-                value={form.category}
-                onChange={(event) => {
-                  const category = event.target.value;
-                  update("category", category);
-                  if (category === "Education") {
-                    const currentTags = tags.split(",").map((tag) => tag.trim()).filter(Boolean);
-                    setEducationProgram(findEducationProgram(currentTags) || "");
-                    setTags(currentTags.filter((tag) => !isEducationProgramTag(tag)).join(", "));
-                  } else {
-                    setEducationProgram("");
-                  }
-                }}
-                className={inputClass}
-              >
-                {categories.map((category) => <option key={category}>{category}</option>)}
-              </select>
-            </label>
-            {form.category === "Education" && (
+            <fieldset>
+              <legend className="text-xs font-bold text-[#344054]">Categories</legend>
+              <p className="mt-1 text-[10px] font-normal text-[#8993a0]">New stories start in Latest News. Select a topic to move a story there; you can choose multiple topics.</p>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                {categories.map((category) => {
+                  const checked = form.categories.includes(category);
+                  return (
+                    <label key={category} className="flex min-h-10 items-center gap-2 border border-[#d9dfe6] px-2 text-[10px] font-semibold text-[#344054]">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        disabled={checked && form.categories.length === 1}
+                        onChange={(event) => updateCategorySelection(category, event.target.checked)}
+                        className="h-4 w-4 shrink-0 accent-[#09234b]"
+                      />
+                      <span>{category}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+            {form.categories.includes("Education") && (
               <label className="mt-4 block text-xs font-bold text-[#344054]">
                 Education program
                 <select value={educationProgram} onChange={(event) => setEducationProgram(event.target.value)} className={inputClass}>
@@ -342,8 +376,8 @@ export default function ArticleEditor({ initial }: { initial?: Article }) {
             </div>
 
             {form.coverImage ? (
-              <div className="relative mt-4 aspect-[16/10] overflow-hidden bg-[#f1f3f6]">
-                <Image src={form.coverImage} alt="Article cover preview" fill unoptimized className="object-cover" />
+              <div className="relative mt-4 aspect-[16/9] overflow-hidden bg-[#f1f3f6]">
+                <Image src={form.coverImage} alt="Article cover preview" fill unoptimized className="object-contain" />
                 <button
                   type="button"
                   onClick={() => update("coverImage", "")}
@@ -354,10 +388,10 @@ export default function ArticleEditor({ initial }: { initial?: Article }) {
                 </button>
               </div>
             ) : (
-              <label className="mt-4 flex aspect-[16/10] cursor-pointer flex-col items-center justify-center border border-dashed border-[#cbd3dc] bg-[#f7f8fa] text-center transition hover:border-[#536b8a]">
+              <label className="mt-4 flex aspect-[16/9] cursor-pointer flex-col items-center justify-center border border-dashed border-[#cbd3dc] bg-[#f7f8fa] text-center transition hover:border-[#536b8a]">
                 <UploadCloud size={25} className="text-[#536b8a]" />
                 <span className="mt-2 text-xs font-bold text-[#344054]">Upload cover photo</span>
-                <span className="mt-1 text-[10px] text-[#8993a0]">JPG, PNG or WebP · max 8 MB</span>
+                <span className="mt-1 text-[10px] text-[#8993a0]">Recommended: 1600 × 900 px (16:9) · JPG, PNG or WebP · max 8 MB</span>
                 <input type="file" accept="image/*" className="sr-only" disabled={uploading} onChange={(event) => uploadCover(event.target.files?.[0])} />
               </label>
             )}

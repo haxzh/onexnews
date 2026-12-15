@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ArrowRight,
   ArrowUpRight,
+  Building2,
   BookOpen,
   BriefcaseBusiness,
   Camera,
@@ -17,6 +18,7 @@ import {
 import type { ObjectId } from "mongodb";
 import { getDb } from "@/lib/db";
 import { withRedisCache } from "@/lib/redis-cache";
+import { articleHasCategory } from "@/lib/article-categories";
 import type { ArticleSummary } from "@/types/article";
 import SiteHeader from "@/components/Navbar/page";
 import SiteFooter from "@/components/layout/site-footer";
@@ -31,7 +33,8 @@ const categories = [
   { name: "Real Estate", href: "/Real State", description: "Property and places", icon: Landmark },
   { name: "Events", href: "/Events", description: "People, moments and gatherings", icon: Sparkles },
   { name: "Assets", href: "/Assets", description: "Company resources and announcements", icon: Newspaper },
-  { name: "Photo & Gallery", href: "/Photo & Gallery", description: "Stories told in pictures", icon: Camera },
+  { name: "Photo & Gallery", href: "/photo-gallery", description: "Stories told in pictures", icon: Camera },
+  { name: "Corporate News", href: "/corporate-news", description: "Company updates and announcements", icon: Building2 },
   { name: "CSR Activity", href: "/csr-activity", description: "Community and social impact", icon: HandHeart },
 ];
 
@@ -171,7 +174,7 @@ async function HomeContent() {
         </div>
       </section>
 
-      <section className="mx-auto grid max-w-[1280px] gap-8 px-5 py-10 sm:px-8 sm:py-14 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-12">
+      <section className="mx-auto grid max-w-[1600px] gap-8 px-5 py-10 sm:px-8 sm:py-14 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-12">
         <div className="min-w-0">
           <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-[#dfe3e8] pb-5">
             <div>
@@ -200,7 +203,7 @@ async function HomeContent() {
               </Link>
             </div>
           ) : databaseReady ? (
-            <div className="grid gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
               {latest.map((article) => <PressReleaseRow key={article._id.toString()} article={article} />)}
             </div>
           ) : null}
@@ -229,7 +232,7 @@ async function HomeContent() {
       {databaseReady && <TrendingSection stories={trending} />}
 
       {databaseReady && (
-        <section className="mx-auto max-w-[1280px] px-5 py-10 sm:px-8 sm:py-14">
+        <section className="mx-auto max-w-[1600px] px-5 py-10 sm:px-8 sm:py-14">
           <SectionHeading eyebrow="Selected by our editors" title="Editor's picks" href="/news" />
           {articles.some((article) => article.featured) ? (
             <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
@@ -245,12 +248,12 @@ async function HomeContent() {
 
       {databaseReady && categories.map((category) => {
         const categoryArticles = articles
-          .filter((article) => article.category.toLowerCase() === category.name.toLowerCase())
+          .filter((article) => articleHasCategory(article, category.name))
           .slice(0, 4);
         if (!categoryArticles.length) return null;
 
         return (
-          <section key={category.name} className="mx-auto max-w-[1280px] px-5 py-8 sm:px-8 sm:py-10">
+          <section key={category.name} className="mx-auto max-w-[1600px] px-5 py-8 sm:px-8 sm:py-10">
             <SectionHeading eyebrow="Latest stories" title={category.name} href={category.href} />
             <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
               {categoryArticles.map((article) => (
@@ -286,7 +289,7 @@ function SectionHeading({ eyebrow, title, href }: { eyebrow: string; title: stri
 function TrendingSection({ stories }: { stories: TrendingStory[] }) {
   return (
     <section className="border-y border-[#e5e7eb] bg-white">
-      <div className="mx-auto grid max-w-[1280px] gap-8 px-5 py-10 sm:px-8 sm:py-14 lg:grid-cols-[220px_1fr]">
+      <div className="mx-auto grid max-w-[1600px] gap-8 px-5 py-10 sm:px-8 sm:py-14 lg:grid-cols-[220px_1fr]">
         <div>
           <p className="text-[9px] font-bold uppercase tracking-[.18em] text-[#1d4ed8]">The last 7 days</p>
           <h2 className="mt-2 font-serif text-3xl font-semibold tracking-[-.03em] text-[#111827]">Trending now</h2>
@@ -319,12 +322,12 @@ function TrendingSection({ stories }: { stories: TrendingStory[] }) {
 }
 
 function PhotoGallerySection({ articles }: { articles: ArticleSummary[] }) {
-  const photos = articles.filter((article) => article.category.toLowerCase() === "photo & gallery" && article.coverImage).slice(0, 6);
+  const photos = articles.filter((article) => articleHasCategory(article, "Photo & Gallery") && article.coverImage).slice(0, 6);
   if (!photos.length) return null;
 
   return (
-    <section className="mx-auto max-w-[1280px] px-5 py-10 sm:px-8 sm:py-14">
-      <SectionHeading eyebrow="In pictures" title="Photo & Gallery" href="/Photo & Gallery" />
+    <section className="mx-auto max-w-[1600px] px-5 py-10 sm:px-8 sm:py-14">
+      <SectionHeading eyebrow="In pictures" title="Photo & Gallery" href="/photo-gallery" />
       <div className="grid auto-rows-[140px] grid-cols-2 gap-3 sm:auto-rows-[180px] sm:grid-cols-3 lg:grid-cols-4">
         {photos.map((article, index) => {
           const coverImage = article.coverImage;
@@ -363,13 +366,13 @@ function HomeContentFallback() {
       <div aria-hidden="true" className="flex h-[60px] items-center gap-6 overflow-hidden border-b border-[#e1e4e8] px-5 sm:px-8">
         {[0, 1, 2, 3, 4, 5].map((item) => <div key={item} className="h-3 w-20 shrink-0 animate-pulse bg-[#e8ebef]" />)}
       </div>
-      <section aria-hidden="true" className="mx-auto grid max-w-[1280px] gap-8 px-5 py-10 sm:px-8 sm:py-14 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-12">
+      <section aria-hidden="true" className="mx-auto grid max-w-[1600px] gap-8 px-5 py-10 sm:px-8 sm:py-14 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-12">
         <div>
           <div className="mb-6 space-y-3 border-b border-[#e1e4e8] pb-5">
             <div className="h-3 w-40 animate-pulse bg-[#e8ebef]" />
             <div className="h-9 w-56 animate-pulse bg-[#e8ebef]" />
           </div>
-          <div className="grid gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             {[0, 1, 2, 3, 4, 5].map((item) => (
               <div key={item} className="space-y-3">
                 <div className="aspect-[1.42] animate-pulse bg-[#e8ebef]" />
@@ -382,7 +385,7 @@ function HomeContentFallback() {
         <div className="hidden h-[420px] animate-pulse bg-[#f3f4f6] lg:block" />
       </section>
       <div aria-hidden="true" className="h-[240px] animate-pulse border-y border-[#e5e7eb] bg-[#f3f4f6]" />
-      <section aria-hidden="true" className="mx-auto grid max-w-[1280px] gap-6 px-5 py-10 sm:px-8 sm:py-14 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-hidden="true" className="mx-auto grid max-w-[1600px] gap-6 px-5 py-10 sm:px-8 sm:py-14 sm:grid-cols-2 xl:grid-cols-4">
         {[0, 1, 2, 3].map((item) => (
           <div key={item} className="space-y-3">
             <div className="aspect-[1.42] animate-pulse bg-[#e8ebef]" />

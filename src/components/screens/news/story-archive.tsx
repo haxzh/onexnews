@@ -5,12 +5,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Search } from "lucide-react";
 import { formatArticleDate } from "@/lib/format-article-date";
+import { getArticleCategories } from "@/lib/article-categories";
 
 type Story = {
   _id: string;
   slug: string;
   title: string;
   category: string;
+  categories?: string[];
   author?: string;
   tags?: string[];
   excerpt?: string;
@@ -42,7 +44,7 @@ const categories = [
   "Real State",
   "Events",
   "Assets",
-  "Photo & Gallery",
+  "photo-gallery",
   "CSR Activity",
   "Latest News",
 ];
@@ -193,11 +195,15 @@ export default function StoryArchive({
             </div>
           ) : result.articles.length ? (
             <div className="grid gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">
-              {result.articles.map((article) => (
+              {result.articles.map((article) => {
+                const articleCategories = getArticleCategories(article);
+                return (
                 <article key={article._id} className="group min-w-0">
                   <Link href={`/article/${encodeURIComponent(article.slug)}`} aria-label={`Read ${article.title}`} className="relative block aspect-[1.42] overflow-hidden bg-[#e8ebef]">
                     {article.coverImage ? <Image src={article.coverImage} alt={article.title} fill sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw" unoptimized className="object-cover transition duration-500 group-hover:scale-[1.03]" /> : <span className="grid h-full place-items-center font-serif text-2xl font-bold text-[#9aabc0]">ONEXNEWS</span>}
-                    <span className="absolute left-3 top-3 bg-white px-2.5 py-1.5 text-[9px] font-bold uppercase tracking-[.12em] text-[#09234b]">{article.category}</span>
+                  <span title={articleCategories.join(", ")} className="absolute left-3 top-3 max-w-[90%] truncate bg-white px-2.5 py-1.5 text-[9px] font-bold uppercase tracking-[.12em] text-[#09234b]">
+                    {articleCategories[0]}{articleCategories.length > 1 ? ` +${articleCategories.length - 1}` : ""}
+                  </span>
                   </Link>
                   <div className="pt-4">
                     <div className="flex flex-wrap items-center gap-x-2 text-[9px] font-bold uppercase tracking-[.12em] text-[#687282]">
@@ -217,7 +223,8 @@ export default function StoryArchive({
                     <Link href={`/article/${encodeURIComponent(article.slug)}`} className="mt-3 inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-[.12em] text-[#244b80]">Read story <ArrowUpRight size={13} /></Link>
                   </div>
                 </article>
-              ))}
+                  );
+                })}
             </div>
           ) : (
             <div className="border border-dashed border-[#cbd2db] bg-white px-6 py-14 text-center">

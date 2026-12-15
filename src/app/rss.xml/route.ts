@@ -1,4 +1,5 @@
 import { getDb } from "@/lib/db";
+import { getArticleCategories } from "@/lib/article-categories";
 
 type FeedArticle = {
   slug: string;
@@ -6,6 +7,7 @@ type FeedArticle = {
   excerpt?: string;
   author?: string;
   category: string;
+  categories?: string[];
   publishedAt?: Date | string;
   createdAt?: Date | string;
 };
@@ -44,7 +46,7 @@ export async function GET() {
         `<link>${escapeXml(link)}</link>`,
         `<guid isPermaLink="true">${escapeXml(link)}</guid>`,
         `<pubDate>${escapeXml(articleDate(article.publishedAt || article.createdAt))}</pubDate>`,
-        `<category>${escapeXml(article.category)}</category>`,
+        ...getArticleCategories(article).map((category) => `<category>${escapeXml(category)}</category>`),
         `<dc:creator>${escapeXml(article.author || "ONEXNEWS Desk")}</dc:creator>`,
         `<description>${escapeXml(description)}</description>`,
         "</item>",

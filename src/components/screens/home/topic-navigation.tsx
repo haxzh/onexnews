@@ -1,4 +1,4 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-const sections=[["Latest News","/Latest News"],["Education","/Education"],["Real State","/Real State"],["Events","/Events"],["Assets","/Assets"],["Photo & Gallery","/Photo & Gallery"]];
+const sections=[["Latest News","/latest-news"],["Education","/Education"],["Real State","/Real State"],["Events","/Events"],["Assets","/Assets"],["Photo & Gallery","/photo-gallery"],["Corporate News","/corporate-news"],["CSR Activity","/csr-activity"]];
 export default function TopicNavigation(){return <section className="border-y border-[#d8e1ed] bg-[#F7F9FC]"><div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-7 gap-y-3 px-5 py-4 sm:px-8"><span className="text-[10px] font-black uppercase tracking-[.2em] text-[#3970B8]">Explore topics</span>{sections.map(([name,href])=><Link key={name} href={href} className="text-xs font-bold text-[#49617f] hover:text-[#102A56]">{name}</Link>)}<Link href="/news" className="ml-auto inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-[#102A56]">All stories <ArrowRight size={14}/></Link></div></section>}

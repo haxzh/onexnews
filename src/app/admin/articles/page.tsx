@@ -5,12 +5,14 @@ import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import { Eye, FileText, Plus, Search, Trash2 } from "lucide-react";
 import { findEducationProgram } from "@/lib/education-programs";
+import { getArticleCategories } from "@/lib/article-categories";
 
 type Article = {
   _id: string;
   title: string;
   status: "draft" | "published";
   category: string;
+  categories?: string[];
   tags?: string[];
   views: number;
   updatedAt: string;
@@ -49,7 +51,7 @@ export default function ArticlesPage() {
     const search = query.trim().toLowerCase();
     return items.filter((article) => {
       const matchesStatus = filter === "all" || article.status === filter;
-      const matchesSearch = !search || `${article.title} ${article.category} ${article.tags?.join(" ") || ""}`.toLowerCase().includes(search);
+      const matchesSearch = !search || `${article.title} ${getArticleCategories(article).join(" ")} ${article.tags?.join(" ") || ""}`.toLowerCase().includes(search);
       return matchesStatus && matchesSearch;
     });
   }, [items, filter, query]);
@@ -134,7 +136,8 @@ export default function ArticlesPage() {
         ) : (
           <div className="divide-y divide-[#edf0f3]">
             {shown.map((article) => {
-              const educationProgram = article.category === "Education" ? findEducationProgram(article.tags) : undefined;
+              const categories = getArticleCategories(article);
+              const educationProgram = categories.includes("Education") ? findEducationProgram(article.tags) : undefined;
               return (
                 <div key={article._id} className="grid gap-3 px-4 py-4 sm:px-5 md:grid-cols-[minmax(0,1fr)_150px_120px_100px] md:items-center md:gap-4">
                 <div className="flex min-w-0 items-center gap-3">
@@ -154,7 +157,7 @@ export default function ArticlesPage() {
                   </div>
                 </div>
                 <span className="text-xs text-[#596473] md:block">
-                  {article.category}
+                  {categories.join(", ")}
                   {educationProgram && <span className="mt-1 block text-[10px] text-[#8993a0]">{educationProgram}</span>}
                 </span>
                 <span className={`w-fit px-2.5 py-1 text-[9px] font-bold uppercase tracking-[.1em] ${

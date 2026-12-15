@@ -9,7 +9,7 @@ const sections = [
   ["Real Estate", "/Real State"],
   ["Events", "/Events"],
   ["Assets", "/Assets"],
-  ["Photo & Gallery", "/Photo & Gallery"],
+  ["photo-gallery", "/photo-gallery"],
   ["Entertainment", "/entertainment"],
   ["Health", "/health"],
   ["Culture", "/culture"],
@@ -41,7 +41,7 @@ export default function SiteHeader() {
           </form>
 
           <div className="hidden shrink-0 items-center gap-6 text-[12px] font-semibold lg:flex">
-            <Link href="/Photo & Gallery" className="transition hover:text-[#607795]">Media Library</Link>
+            <Link href="/photo-gallery" className="transition hover:text-[#607795]">Media Library</Link>
             <span className="h-7 w-px bg-[#d7e0ec]"/>
             <Link href="/news" className="inline-flex items-center gap-1.5 transition hover:text-[#607795]">All coverage <ArrowUpRight size={13}/></Link>
           </div>

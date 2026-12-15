@@ -5,6 +5,7 @@ export type ArticleSummary = {
   slug: string;
   title: string;
   category: string;
+  categories?: string[];
   author?: string;
   tags?: string[];
   excerpt?: string;

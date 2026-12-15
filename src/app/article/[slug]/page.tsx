@@ -6,15 +6,17 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { io } from "next/cache";
 import { connection } from "next/server";
-import { ArrowLeft, Clock3 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Clock3 } from "lucide-react";
 import SiteHeader from "@/components/Navbar/page";
 import ArticleActions from "@/components/screens/article/article-actions";
 import ArticleComments from "@/components/screens/article/article-comments";
 import ArticleRichBody from "@/components/screens/article/article-rich-body";
 import SiteFooter from "@/components/layout/site-footer";
+import PressReleaseRow from "@/components/blog/press-release-row";
 import ReadingProgress from "@/components/screens/article/reading-progress";
 import { formatArticleDate } from "@/lib/format-article-date";
 import { getArticleContentText, parseArticleRichDocument } from "@/lib/article-rich-content";
+import { getArticleCategories } from "@/lib/article-categories";
 import { getDb } from "@/lib/db";
 
 type ArticlePageRecord = {
@@ -22,6 +24,7 @@ type ArticlePageRecord = {
   slug: string;
   title: string;
   category: string;
+  categories?: string[];
   author?: string;
   tags?: string[];
   excerpt?: string;
@@ -161,8 +164,44 @@ async function ArticleContent({ params }: { params: Promise<{ slug: string }> })
   const { slug } = await params;
   await io();
   const db = await getDb();
-  const article = await db.collection<ArticlePageRecord>("articles").findOne({ slug, status: "published" });
+  const articlesCollection = db.collection<ArticlePageRecord>("articles");
+  const article = await articlesCollection.findOne({ slug, status: "published" });
   if (!article) notFound();
+
+  const articleCategories = getArticleCategories(article);
+  const storyProjection = {
+    title: 1,
+    slug: 1,
+    category: 1,
+    categories: 1,
+    author: 1,
+    excerpt: 1,
+    coverImage: 1,
+    publishedAt: 1,
+    createdAt: 1,
+  };
+  const [relatedStories, latestStories] = await Promise.all([
+    articlesCollection.find(
+      {
+        status: "published",
+        _id: { $ne: article._id },
+        $or: [
+          { category: { $in: articleCategories } },
+          { categories: { $in: articleCategories } },
+        ],
+      },
+      { projection: storyProjection },
+    ).sort({ publishedAt: -1, createdAt: -1 }).limit(3).toArray(),
+    articlesCollection.find(
+      { status: "published", _id: { $ne: article._id } },
+      { projection: storyProjection },
+    ).sort({ publishedAt: -1, createdAt: -1 }).limit(6).toArray(),
+  ]);
+  const seenStoryIds = new Set(relatedStories.map((story) => story._id.toString()));
+  const moreStories = [
+    ...relatedStories,
+    ...latestStories.filter((story) => !seenStoryIds.has(story._id.toString())),
+  ].slice(0, 3);
 
   const publishedAt = getArticleDate(article.publishedAt || article.createdAt);
   const publishedLabel = formatArticleDate(publishedAt);
@@ -190,7 +229,7 @@ async function ArticleContent({ params }: { params: Promise<{ slug: string }> })
       name: "ONEXNEWS",
       url: siteUrl,
     },
-    articleSection: article.category,
+    articleSection: getArticleCategories(article).join(", "),
     mainEntityOfPage: {
       "@type": "WebPage",
       "@id": articleUrl,
@@ -216,7 +255,7 @@ async function ArticleContent({ params }: { params: Promise<{ slug: string }> })
 
         <header className="mx-auto mt-10 max-w-3xl border-b border-slate-200 pb-8 dark:border-slate-800 sm:mt-14 sm:pb-10">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-semibold uppercase tracking-[.15em] text-blue-800 dark:text-blue-300">
-            <span>{article.category}</span>
+            <span>{getArticleCategories(article).join(" / ")}</span>
             <span aria-hidden="true" className="text-slate-400">/</span>
             <span className="text-slate-500 dark:text-slate-400">ONEXNEWS</span>
           </div>
@@ -288,6 +327,26 @@ async function ArticleContent({ params }: { params: Promise<{ slug: string }> })
         ) : null}
         <ArticleActions slug={article.slug} title={article.title} />
         <ArticleComments slug={article.slug} />
+        {moreStories.length > 0 && (
+          <section aria-labelledby="more-stories-heading" className="mx-auto mt-14 max-w-[1080px] border-t border-slate-200 pt-10 dark:border-slate-800">
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="text-[9px] font-bold uppercase tracking-[.18em] text-slate-500 dark:text-slate-400">Keep reading</p>
+                <h2 id="more-stories-heading" className="mt-2 font-serif text-3xl font-semibold tracking-[-.03em] text-slate-950 dark:text-white">
+                  More stories
+                </h2>
+              </div>
+              <Link href="/news" className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.14em] text-blue-800 hover:text-blue-600 dark:text-blue-300">
+                All coverage <ArrowRight size={14} />
+              </Link>
+            </div>
+            <div className="grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+              {moreStories.map((story) => (
+                <PressReleaseRow key={story._id.toString()} article={story} />
+              ))}
+            </div>
+          </section>
+        )}
       </article>
       <SiteFooter />
     </main>

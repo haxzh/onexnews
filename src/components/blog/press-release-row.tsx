@@ -2,11 +2,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, CalendarDays } from "lucide-react";
 import { formatArticleDate } from "@/lib/format-article-date";
+import { getArticleCategories } from "@/lib/article-categories";
 import type { ArticleSummary } from "@/types/article";
 
 export default function PressReleaseRow({ article }: { article: ArticleSummary }) {
   const date = article.publishedAt || article.createdAt;
   const formattedDate = formatArticleDate(date);
+  const categories = getArticleCategories(article);
   return (
     <article className="group min-w-0">
       <Link href={"/article/" + article.slug} aria-label={"Read " + article.title} className="relative block aspect-[1.42] overflow-hidden bg-[#e8ebef]">
@@ -15,7 +17,9 @@ export default function PressReleaseRow({ article }: { article: ArticleSummary }
         ) : (
           <span className="grid h-full place-items-center font-serif text-3xl font-bold tracking-tight text-[#9aabc0]">ONEXNEWS</span>
         )}
-        <span className="absolute left-3 top-3 bg-white px-2.5 py-1.5 text-[9px] font-bold uppercase tracking-[.12em] text-[#09234b]">{article.category}</span>
+        <span title={categories.join(", ")} className="absolute left-3 top-3 max-w-[90%] truncate bg-white px-2.5 py-1.5 text-[9px] font-bold uppercase tracking-[.12em] text-[#09234b]">
+          {categories[0]}{categories.length > 1 ? ` +${categories.length - 1}` : ""}
+        </span>
       </Link>
       <div className="pt-4">
         <div className="flex flex-wrap items-center gap-2 text-[9px] font-bold uppercase tracking-[.14em] text-[#687282]">

@@ -39,8 +39,8 @@ export async function invalidateNewsroomCache() {
   const redis = getRedis();
   if (!redis) return;
   const categories = [
-    "all", "education", "business", "real-estate", "real-state", "events",
-    "assets", "photo-gallery", "csr-activity", 
+    "all", "latest-news", "education", "business", "real-estate", "real-state", "events",
+    "assets", "photo-gallery", "corporate-news", "csr-activity",
   ];
   const keys = [
     "pressbox:home:published:v2",

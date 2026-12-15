@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { findEducationProgram } from "@/lib/education-programs";
+import { getArticleCategories } from "@/lib/article-categories";
 import {
   ArrowUpRight,
   Eye,
@@ -19,6 +20,7 @@ type Article = {
   status: "draft" | "published";
   views: number;
   category: string;
+  categories?: string[];
   tags?: string[];
   updatedAt: string;
   featured: boolean;
@@ -121,7 +123,8 @@ export default function AdminDashboard() {
         ) : (
           <div className="divide-y divide-[#edf0f3]">
             {articles.slice(0, 6).map((article) => {
-              const educationProgram = article.category === "Education" ? findEducationProgram(article.tags) : undefined;
+              const categories = getArticleCategories(article);
+              const educationProgram = categories.includes("Education") ? findEducationProgram(article.tags) : undefined;
               return (
                 <Link
                   key={article._id}
@@ -131,7 +134,7 @@ export default function AdminDashboard() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-[#111820] group-hover:text-[#244b80]">{article.title}</p>
                   <p className="mt-1 text-[10px] text-[#77808c]">
-                    {article.category}
+                    {categories.join(", ")}
                     {educationProgram && <> / {educationProgram}</>}
                     <span className="mx-1.5 text-[#c2c8d0]">/</span>
                     Updated {new Date(article.updatedAt).toLocaleDateString()}

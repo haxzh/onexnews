@@ -10,6 +10,7 @@ export const articleInput = z.object({
     "Article content must include at least 30 characters.",
   ),
   category: z.string().trim().min(2).max(40),
+  categories: z.array(z.string().trim().min(2).max(40)).min(1).max(8).optional(),
   coverImage: z.string().url().or(z.literal("")),
   author: z.string().trim().min(2).max(80),
   tags: z.array(z.string().trim().min(1).max(30)).max(12).default([]),
@@ -28,5 +29,8 @@ export const articleInput = z.object({
       context.addIssue({ code: "custom", path: ["scheduledAt"], message: "Scheduled publication must be in the future." });
     }
   }
+}).transform((article) => {
+  const categories = Array.from(new Set(article.categories || [article.category]));
+  return { ...article, category: categories[0], categories };
 });
 export type ArticleInput = z.infer<typeof articleInput>;

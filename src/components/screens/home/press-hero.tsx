@@ -130,37 +130,50 @@ export default function PressHero({ articles }: { articles: PressHeroStory[] }) 
           return (
             <article
               key={`${article.slug || "fallback"}-${index}`}
-              className="relative isolate flex min-h-[clamp(380px,68svh,560px)] w-full shrink-0 items-end"
+              className="relative isolate flex aspect-[2.54/1] min-h-[520px] w-full shrink-0 items-end sm:min-h-[500px] md:min-h-[480px] xl:min-h-0 md:items-center"
               role="group"
               aria-roledescription="slide"
               aria-label={`Story ${Math.min(index + 1, stories.length)} of ${stories.length}`}
               aria-hidden={!isActive || undefined}
               inert={!isActive}
             >
+              <div className="absolute inset-0 -z-10 bg-gradient-to-br from-[#102b4d] via-[#071b38] to-[#06152c]" />
               {article.coverImage && (
-                <Image
-                  src={article.coverImage}
-                  alt=""
-                  fill
-                  loading={index === 0 ? "eager" : "lazy"}
-                  fetchPriority={index === 0 ? "high" : "auto"}
-                  sizes="100vw"
-                  unoptimized
-                  aria-hidden="true"
-                  className="absolute inset-0 -z-10 object-cover object-center"
-                />
+                <>
+                  <Image
+                    src={article.coverImage}
+                    alt=""
+                    fill
+                    loading={index === 0 ? "eager" : "lazy"}
+                    fetchPriority={index === 0 ? "high" : "auto"}
+                    sizes="100vw"
+                    unoptimized
+                    aria-hidden="true"
+                    className="absolute inset-0 z-0 scale-110 object-cover opacity-50 blur-2xl lg:hidden"
+                  />
+                  <Image
+                    src={article.coverImage}
+                    alt=""
+                    fill
+                    loading={index === 0 ? "eager" : "lazy"}
+                    sizes="100vw"
+                    unoptimized
+                    aria-hidden="true"
+                    className="absolute inset-0 z-10 object-contain object-center lg:object-cover"
+                  />
+                </>
               )}
-              <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#101820]/75 via-[#101820]/40 to-[#101820]/10" />
-              <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#101820]/65 via-transparent to-[#101820]/10" />
-              <div className="mx-auto flex min-h-[clamp(380px,68svh,560px)] w-full max-w-[1440px] items-end px-5 pb-10 pt-20 sm:px-8 sm:pb-14 lg:px-10">
-                <div className="max-w-4xl text-white">
+              <div className="absolute inset-0 z-20 bg-gradient-to-r from-[#06152c]/90 via-[#06152c]/60 to-[#06152c]/15" />
+              <div className="absolute inset-0 z-20 bg-gradient-to-t from-[#06152c]/65 via-transparent to-[#06152c]/15" />
+              <div className="relative z-30 mx-auto flex aspect-[2.54/1] min-h-[520px] w-full max-w-[1440px] items-end px-5 pb-16 pt-20 sm:min-h-[500px] sm:px-8 sm:pb-20 md:min-h-[480px] md:items-center md:py-20 lg:px-10 xl:min-h-0">
+                <div className="w-full max-w-[820px] text-white">
                   <div className="mb-6 flex flex-wrap items-center gap-3">
                     <span className="border border-white/40 bg-white/10 px-3 py-2 text-[9px] font-black uppercase tracking-[.22em] backdrop-blur">
                       {article.category}
                     </span>
                     <span className="text-[10px] font-bold uppercase tracking-[.2em] text-white/65">Featured story</span>
                   </div>
-                  <h1 className="max-w-4xl font-serif text-[clamp(2.7rem,7vw,6.4rem)] font-bold leading-[.99] tracking-[-.045em]">
+                  <h1 className="max-w-4xl font-serif text-[clamp(2.5rem,5vw,5.2rem)] font-bold leading-[.99] tracking-[-.045em]">
                     {article.title}
                   </h1>
                   {article.excerpt && (

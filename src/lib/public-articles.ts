@@ -41,7 +41,10 @@ export async function getPublicArticles(db: Db, filters: PublicArticleFilters) {
   if (category && category.length > 80) throw new PublicArticleFilterError("Category is too long.");
   if (author && author.length > 80) throw new PublicArticleFilterError("Author is too long.");
   if (tag && tag.length > 80) throw new PublicArticleFilterError("Tag is too long.");
-  if (category) filter.category = { $regex: `^${escapeRegex(category)}$`, $options: "i" };
+  if (category) {
+    const categoryMatch = { $regex: `^${escapeRegex(category)}$`, $options: "i" };
+    filter.$and = [{ $or: [{ category: categoryMatch }, { categories: categoryMatch }] }];
+  }
   if (author) filter.author = { $regex: `^${escapeRegex(author)}$`, $options: "i" };
   if (tag) filter.tags = { $regex: `^${escapeRegex(tag)}$`, $options: "i" };
 
