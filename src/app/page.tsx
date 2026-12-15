@@ -39,7 +39,14 @@ export const instant = false;
 
 type DailyViews = { _id: ObjectId; views: number };
 type TrendingStory = { article: ArticleSummary; views: number };
-type HomepageData = { articles: ArticleSummary[]; trending: TrendingStory[] };
+type HomepageSettings = { _id: string; featuredArticleIds?: string[] };
+type NewsletterSettings = { _id: string; newsletterEnabled?: boolean; newsletterIntro?: string };
+type HomepageData = {
+  articles: ArticleSummary[];
+  trending: TrendingStory[];
+  homepageSettings: HomepageSettings;
+  newsletterSettings: NewsletterSettings;
+};
 
 async function getHomepageData(): Promise<HomepageData> {
   return withRedisCache("pressbox:home:published:v2", 60, async () => {
@@ -48,7 +55,7 @@ async function getHomepageData(): Promise<HomepageData> {
     const from = new Date();
     from.setUTCDate(from.getUTCDate() - 6);
     const fromDate = from.toISOString().slice(0, 10);
-    const [articles, dailyViews] = await Promise.all([
+    const [articles, dailyViews, homepageSettings, newsletterSettings] = await Promise.all([
       articlesCollection.find({ status: "published" })
         .sort({ featured: -1, publishedAt: -1, createdAt: -1 })
         .limit(100)
@@ -59,9 +66,18 @@ async function getHomepageData(): Promise<HomepageData> {
         { $sort: { views: -1 } },
         { $limit: 6 },
       ]).toArray(),
+      db.collection<HomepageSettings>("siteSettings").findOne({ _id: "homepage" }),
+      db.collection<NewsletterSettings>("siteSettings").findOne({ _id: "newsroom" }),
     ]);
 
-    if (!dailyViews.length) return { articles, trending: [] };
+    if (!dailyViews.length) {
+      return {
+        articles,
+        trending: [],
+        homepageSettings: homepageSettings || { _id: "homepage" },
+        newsletterSettings: newsletterSettings || { _id: "newsroom" },
+      };
+    }
     const trendingArticles = await articlesCollection.find({
       status: "published",
       _id: { $in: dailyViews.map(({ _id }) => _id) },
@@ -72,7 +88,12 @@ async function getHomepageData(): Promise<HomepageData> {
       return article ? [{ article, views }] : [];
     });
 
-    return { articles, trending };
+    return {
+      articles,
+      trending,
+      homepageSettings: homepageSettings || { _id: "homepage" },
+      newsletterSettings: newsletterSettings || { _id: "newsroom" },
+    };
   });
 }
 
@@ -92,7 +113,12 @@ export default function Home() {
 async function HomeContent() {
   await io();
 
-  let data: HomepageData = { articles: [], trending: [] };
+  let data: HomepageData = {
+    articles: [],
+    trending: [],
+    homepageSettings: { _id: "homepage" },
+    newsletterSettings: { _id: "newsroom" },
+  };
   let databaseReady = true;
   try {
     data = await getHomepageData();
@@ -101,10 +127,17 @@ async function HomeContent() {
     console.error("ONEXNEWS homepage data unavailable:", error);
   }
 
-  const { articles, trending } = data;
-  const featured = articles.find((article) => article.featured) || articles[0];
+  const { articles, trending, homepageSettings, newsletterSettings } = data;
+  const articlesById = new Map(articles.map((article) => [article._id.toString(), article]));
+  const selectedStories = (homepageSettings.featuredArticleIds || [])
+    .map((id) => articlesById.get(id))
+    .filter((article): article is ArticleSummary => article !== undefined);
+  const featureCandidates = selectedStories.length
+    ? selectedStories
+    : articles.filter((article) => article.featured);
+  const featured = featureCandidates[0] || articles[0];
   const featuredId = featured?._id?.toString();
-  const heroArticles = articles.slice(0, 7).map((article) => ({
+  const heroArticles = (selectedStories.length ? selectedStories : articles).slice(0, 7).map((article) => ({
     slug: article.slug,
     title: article.title,
     category: article.category,
@@ -115,7 +148,10 @@ async function HomeContent() {
     publishedAt: article.publishedAt instanceof Date ? article.publishedAt.toISOString() : article.publishedAt,
     createdAt: article.createdAt instanceof Date ? article.createdAt.toISOString() : article.createdAt,
   }));
-  const latest = articles.filter((article) => article._id?.toString() !== featuredId).slice(0, 7);
+  const excludedFromLatest = new Set(
+    selectedStories.length ? selectedStories.map((article) => article._id.toString()) : [featuredId],
+  );
+  const latest = articles.filter((article) => !excludedFromLatest.has(article._id.toString())).slice(0, 7);
 
   return (
     <>
@@ -226,7 +262,9 @@ async function HomeContent() {
       })}
 
       {databaseReady && <PhotoGallerySection articles={articles} />}
-      <NewsletterSection />
+      {newsletterSettings.newsletterEnabled !== false && (
+        <NewsletterSection intro={newsletterSettings.newsletterIntro} />
+      )}
     </>
   );
 }

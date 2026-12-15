@@ -4,6 +4,7 @@ import { getDb } from "@/lib/db";
 import { isAdministratorRequest, isAdminRequest } from "@/lib/admin-auth";
 import { articleInput } from "@/lib/article-schema";
 import { createArticleRevision } from "@/lib/article-revisions";
+import { recordAdminActivity } from "@/lib/admin-activity";
 import { invalidateNewsroomCache } from "@/lib/redis-cache";
 type Context = { params: Promise<{ id: string }> };
 export async function PATCH(request: NextRequest, context: Context) {
@@ -26,7 +27,13 @@ export async function PATCH(request: NextRequest, context: Context) {
     const db = await getDb();
     const collection = db.collection("articles");
     const articleId = new ObjectId(id);
-    const previous = await collection.findOne({ _id: articleId });
+    const [previous, settings] = await Promise.all([
+      collection.findOne({ _id: articleId }),
+      db.collection<{ _id: string; defaultAuthor?: string }>("siteSettings").findOne(
+        { _id: "newsroom" },
+        { projection: { defaultAuthor: 1 } },
+      ),
+    ]);
     if (!previous) return NextResponse.json({ error: "Article not found." }, { status: 404 });
     const duplicate = await collection.findOne({ slug: parsed.data.slug, _id: { $ne: articleId } });
     if (duplicate) return NextResponse.json({ error: "This slug is already in use." }, { status: 409 });
@@ -41,6 +48,9 @@ export async function PATCH(request: NextRequest, context: Context) {
       {
         $set: {
           ...parsed.data,
+          author: parsed.data.author === "ONEXNEWS Desk" && typeof settings?.defaultAuthor === "string"
+            ? settings.defaultAuthor
+            : parsed.data.author,
           scheduledAt: scheduledAt ? new Date(scheduledAt) : null,
           updatedAt: now,
           publishedAt,
@@ -49,6 +59,7 @@ export async function PATCH(request: NextRequest, context: Context) {
     );
     if (!result.matchedCount) return NextResponse.json({ error: "Article not found." }, { status: 404 });
     await invalidateNewsroomCache();
+    await recordAdminActivity(db, "article.updated", "article", id, `Updated “${parsed.data.title}” as ${parsed.data.status}.`);
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Admin article update failed:", error);
@@ -60,8 +71,12 @@ export async function DELETE(_request: NextRequest, context: Context) {
   const { id } = await context.params;
   if (!ObjectId.isValid(id)) return NextResponse.json({ error: "Invalid article id." }, { status: 400 });
   const db = await getDb();
-  const result = await db.collection("articles").deleteOne({ _id: new ObjectId(id) });
+  const articleId = new ObjectId(id);
+  const article = await db.collection("articles").findOne({ _id: articleId }, { projection: { title: 1 } });
+  if (!article) return NextResponse.json({ error: "Article not found." }, { status: 404 });
+  const result = await db.collection("articles").deleteOne({ _id: articleId });
   if (!result.deletedCount) return NextResponse.json({ error: "Article not found." }, { status: 404 });
   await invalidateNewsroomCache();
+  await recordAdminActivity(db, "article.deleted", "article", id, `Deleted “${article.title}”.`);
   return NextResponse.json({ success: true });
 }

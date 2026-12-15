@@ -5,6 +5,7 @@ import { isAdminRequest } from "@/lib/admin-auth";
 import { createArticleRevision, ensureArticleRevisionIndexes } from "@/lib/article-revisions";
 import { getDb } from "@/lib/db";
 import { invalidateNewsroomCache } from "@/lib/redis-cache";
+import { recordAdminActivity } from "@/lib/admin-activity";
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -93,6 +94,7 @@ export async function POST(request: NextRequest, context: Context) {
       },
     );
     await invalidateNewsroomCache();
+    await recordAdminActivity(db, "article.revision_restored", "article", id, `Restored revision of “${String(snapshot.title || "article")}” as a draft.`);
     return NextResponse.json({ success: true, restoredAs: "draft" });
   } catch (error) {
     console.error("Article revision restore failed:", error);

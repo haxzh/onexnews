@@ -3,6 +3,7 @@ import { getDb } from "@/lib/db";
 import { isAdminRequest } from "@/lib/admin-auth";
 import { articleInput } from "@/lib/article-schema";
 import { invalidateNewsroomCache } from "@/lib/redis-cache";
+import { recordAdminActivity } from "@/lib/admin-activity";
 
 // export const runtime = "nodejs";
 
@@ -48,6 +49,10 @@ export async function POST(request: NextRequest) {
   try {
     const db = await getDb();
     const collection = db.collection("articles");
+    const settings = await db.collection<{ _id: string; defaultAuthor?: string }>("siteSettings").findOne(
+      { _id: "newsroom" },
+      { projection: { defaultAuthor: 1 } },
+    );
     const duplicate = await collection.findOne({ slug: parsed.data.slug });
     if (duplicate) {
       return NextResponse.json({ error: "This slug is already in use." }, { status: 409 });
@@ -56,6 +61,9 @@ export async function POST(request: NextRequest) {
     const now = new Date();
     const result = await collection.insertOne({
       ...parsed.data,
+      author: parsed.data.author === "ONEXNEWS Desk" && typeof settings?.defaultAuthor === "string"
+        ? settings.defaultAuthor
+        : parsed.data.author,
       scheduledAt: scheduledAt ? new Date(scheduledAt) : null,
       views: 0,
       createdAt: now,
@@ -64,6 +72,7 @@ export async function POST(request: NextRequest) {
     });
 
     if (parsed.data.status !== "draft") await invalidateNewsroomCache();
+    await recordAdminActivity(db, "article.created", "article", result.insertedId.toString(), `Created “${parsed.data.title}” as ${parsed.data.status}.`);
     return NextResponse.json({ success: true, id: result.insertedId.toString() }, { status: 201 });
   } catch (error) {
     console.error("Admin article creation failed:", error);

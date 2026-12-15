@@ -5,7 +5,7 @@ import { ArrowRight, CheckCircle2 } from "lucide-react";
 
 type SubmissionState = "idle" | "submitting" | "success" | "error";
 
-export default function NewsletterSection() {
+export default function NewsletterSection({ intro }: { intro?: string }) {
   const [email, setEmail] = useState("");
   const [state, setState] = useState<SubmissionState>("idle");
   const [message, setMessage] = useState("");
@@ -43,7 +43,7 @@ export default function NewsletterSection() {
             A sharper view, delivered.
           </h2>
           <p className="mt-3 max-w-xl text-sm leading-6 text-[#4b5563] dark:text-slate-300">
-            A concise selection of newsroom stories, delivered to your inbox.
+            {intro || "A concise selection of newsroom stories, delivered to your inbox."}
           </p>
         </div>
 

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHash } from "node:crypto";
-import { isAdminRequest } from "@/lib/admin-auth";
+import { getAdminSession, isAdminRequest } from "@/lib/admin-auth";
+import { getDb } from "@/lib/db";
+import { recordAdminActivity } from "@/lib/admin-activity";
 export async function POST(request: NextRequest) {
   if (!await isAdminRequest()) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const cloud = process.env.CLOUDINARY_CLOUD_NAME;
@@ -23,5 +25,28 @@ export async function POST(request: NextRequest) {
   const response = await fetch(`https://api.cloudinary.com/v1_1/${cloud}/image/upload`, { method: "POST", body: upload });
   const result = await response.json();
   if (!response.ok || !result.secure_url) return NextResponse.json({ error: result.error?.message || "Image upload failed." }, { status: 502 });
-  return NextResponse.json({ url: result.secure_url, publicId: result.public_id });
+
+  try {
+    const db = await getDb();
+    const session = await getAdminSession();
+    await db.collection("assets").insertOne({
+      url: result.secure_url,
+      publicId: result.public_id,
+      format: result.format,
+      bytes: result.bytes,
+      width: result.width,
+      height: result.height,
+      originalName: file.name,
+      uploadedBy: session?.email || "unknown",
+      createdAt: new Date(),
+    });
+    await recordAdminActivity(db, "asset.uploaded", "asset", result.public_id, `Uploaded ${file.name}.`);
+    return NextResponse.json({ url: result.secure_url, publicId: result.public_id });
+  } catch (error) {
+    console.error("Uploaded image could not be added to the media library:", error);
+    return NextResponse.json(
+      { error: "The image was uploaded, but could not be added to the media library. Check the database connection before retrying." },
+      { status: 503 },
+    );
+  }
 }

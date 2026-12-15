@@ -6,6 +6,7 @@ import { createArticleRevision } from "@/lib/article-revisions";
 import { getDb } from "@/lib/db";
 import { invalidateNewsroomCache } from "@/lib/redis-cache";
 import { ensureScheduledArticleIndex } from "@/lib/scheduled-articles";
+import { recordAdminActivity } from "@/lib/admin-activity";
 
 type Context = { params: Promise<{ id: string }> };
 const scheduleSchema = z.object({
@@ -50,6 +51,7 @@ export async function PATCH(request: NextRequest, context: Context) {
         },
       },
     );
+    await recordAdminActivity(db, "article.scheduled", "article", id, `Scheduled “${article.title}” for ${parsed.data.scheduledAt}.`);
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Article scheduling failed:", error);
@@ -74,6 +76,7 @@ export async function DELETE(_request: NextRequest, context: Context) {
       { $set: { status: "draft", scheduledAt: null, updatedAt: new Date() } },
     );
     await invalidateNewsroomCache();
+    await recordAdminActivity(db, "article.schedule_cancelled", "article", id, `Cancelled scheduled publication for “${article.title}”.`);
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Scheduled article cancellation failed:", error);

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { isAdminRequest, isAdministratorRequest } from "@/lib/admin-auth";
 import { getDb } from "@/lib/db";
 import { ensureCommentIndexes } from "@/lib/article-comments";
+import { recordAdminActivity } from "@/lib/admin-activity";
 
 type CommentStatus = "pending" | "approved" | "rejected";
 type CommentRecord = {
@@ -92,6 +93,7 @@ export async function PATCH(request: NextRequest) {
       { $set: { status: parsed.data.status, moderatedAt: new Date() } },
     );
     if (!result.matchedCount) return NextResponse.json({ error: "Comment not found." }, { status: 404 });
+    await recordAdminActivity(db, `comment.${parsed.data.status}`, "comment", parsed.data.id, `Set comment ${parsed.data.id} to ${parsed.data.status}.`);
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Comment moderation failed:", error);
