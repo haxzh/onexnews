@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { getPublicArticles, PublicArticleFilterError } from "@/lib/public-articles";
 export async function GET(request: NextRequest) {
+  const params = request.nextUrl.searchParams;
+
   try {
-    const params = request.nextUrl.searchParams;
     const requestedPage = Number(params.get("page") || 1);
     const requestedLimit = Number(params.get("limit") || 12);
     const sort = params.get("sort") === "popular" ? "popular" : "recent";
