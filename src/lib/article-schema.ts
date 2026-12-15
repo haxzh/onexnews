@@ -8,9 +8,20 @@ export const articleInput = z.object({
   coverImage: z.string().url().or(z.literal("")),
   author: z.string().trim().min(2).max(80),
   tags: z.array(z.string().trim().min(1).max(30)).max(12).default([]),
-  status: z.enum(["draft", "published"]).default("draft"),
+  status: z.enum(["draft", "scheduled", "published"]).default("draft"),
+  scheduledAt: z.string().datetime().optional(),
   featured: z.boolean().default(false),
   seoTitle: z.string().max(70).default(""),
-  seoDescription: z.string().max(170).default("")
+  seoDescription: z.string().max(170).default(""),
+}).superRefine((article, context) => {
+  if (article.status === "scheduled") {
+    if (!article.scheduledAt) {
+      context.addIssue({ code: "custom", path: ["scheduledAt"], message: "Choose a publication date and time." });
+      return;
+    }
+    if (new Date(article.scheduledAt).getTime() <= Date.now()) {
+      context.addIssue({ code: "custom", path: ["scheduledAt"], message: "Scheduled publication must be in the future." });
+    }
+  }
 });
 export type ArticleInput = z.infer<typeof articleInput>;

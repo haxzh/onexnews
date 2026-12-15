@@ -1,3 +1,6 @@
 import { NextResponse } from "next/server";
-import { isAdminRequest } from "@/lib/admin-auth";
-export async function GET() { return NextResponse.json({ authenticated: await isAdminRequest() }); }
+import { getAdminSession } from "@/lib/admin-auth";
+export async function GET() {
+  const session = await getAdminSession();
+  return NextResponse.json({ authenticated: Boolean(session), role: session?.role });
+}

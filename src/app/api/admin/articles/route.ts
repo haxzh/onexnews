@@ -40,6 +40,10 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid article." }, { status: 400 });
   }
+  const scheduledAt = parsed.data.status === "scheduled" ? parsed.data.scheduledAt : undefined;
+  if (parsed.data.status === "scheduled" && !scheduledAt) {
+    return NextResponse.json({ error: "Choose a future publication date and time." }, { status: 400 });
+  }
 
   try {
     const db = await getDb();
@@ -52,13 +56,14 @@ export async function POST(request: NextRequest) {
     const now = new Date();
     const result = await collection.insertOne({
       ...parsed.data,
+      scheduledAt: scheduledAt ? new Date(scheduledAt) : null,
       views: 0,
       createdAt: now,
       updatedAt: now,
       publishedAt: parsed.data.status === "published" ? now : null,
     });
 
-    if (parsed.data.status === "published") await invalidateNewsroomCache();
+    if (parsed.data.status !== "draft") await invalidateNewsroomCache();
     return NextResponse.json({ success: true, id: result.insertedId.toString() }, { status: 201 });
   } catch (error) {
     console.error("Admin article creation failed:", error);

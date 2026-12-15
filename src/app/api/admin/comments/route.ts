@@ -1,7 +1,7 @@
 import { ObjectId, type Filter } from "mongodb";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { isAdminRequest } from "@/lib/admin-auth";
+import { isAdminRequest, isAdministratorRequest } from "@/lib/admin-auth";
 import { getDb } from "@/lib/db";
 import { ensureCommentIndexes } from "@/lib/article-comments";
 
@@ -71,7 +71,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  if (!await isAdminRequest()) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!await isAdministratorRequest()) return NextResponse.json({ error: "Administrator access required." }, { status: 403 });
 
   let input: unknown;
   try {
