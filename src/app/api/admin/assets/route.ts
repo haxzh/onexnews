@@ -7,6 +7,7 @@ type Asset = {
   _id: ObjectId;
   url: string;
   publicId: string;
+  resourceType?: "image" | "video";
   format?: string;
   bytes?: number;
   width?: number;

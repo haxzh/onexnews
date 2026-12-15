@@ -135,10 +135,12 @@ export default function ArticleComments({ slug }: { slug: string }) {
           />
         </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs leading-5 text-slate-500 dark:text-slate-400">Comments appear after review by our editorial team.</p>
+          <p className="text-xs leading-5 text-slate-500 dark:text-slate-400">
+            Name: 2–60 characters. Comment: 10–2,000 characters. Comments appear after editorial review.
+          </p>
           <button
             type="submit"
-            disabled={submitting || name.trim().length < 2 || body.trim().length < 10}
+            disabled={submitting}
             className="inline-flex h-11 items-center justify-center gap-2 bg-[#0b1f3a] px-4 text-xs font-bold uppercase tracking-[.1em] text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Send size={14} aria-hidden="true" />

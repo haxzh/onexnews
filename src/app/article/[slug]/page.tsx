@@ -1,16 +1,20 @@
 import type { Metadata } from "next";
 import type { ObjectId } from "mongodb";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { io } from "next/cache";
+import { connection } from "next/server";
 import { ArrowLeft, Clock3 } from "lucide-react";
 import SiteHeader from "@/components/Navbar/page";
 import ArticleActions from "@/components/screens/article/article-actions";
 import ArticleComments from "@/components/screens/article/article-comments";
+import ArticleRichBody from "@/components/screens/article/article-rich-body";
 import SiteFooter from "@/components/layout/site-footer";
 import ReadingProgress from "@/components/screens/article/reading-progress";
 import { formatArticleDate } from "@/lib/format-article-date";
+import { getArticleContentText, parseArticleRichDocument } from "@/lib/article-rich-content";
 import { getDb } from "@/lib/db";
 
 type ArticlePageRecord = {
@@ -40,6 +44,7 @@ function getSiteUrl() {
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  await io();
   const { slug } = await params;
   const db = await getDb();
   const article = await db.collection<ArticlePageRecord>("articles").findOne({ slug, status: "published" });
@@ -84,6 +89,36 @@ export const instant = false;
 
 const linkPattern = /https?:\/\/[^\s<]+/gi;
 
+export default function ArticlePage({ params }: { params: Promise<{ slug: string }> }) {
+  return (
+    <>
+      <Suspense fallback={null}>
+        <ArticleMetadataRuntimeMarker />
+      </Suspense>
+      <Suspense fallback={<ArticleLoading />}>
+        <ArticleContent params={params} />
+      </Suspense>
+    </>
+  );
+}
+
+async function ArticleMetadataRuntimeMarker() {
+  await connection();
+  return null;
+}
+
+function ArticleLoading() {
+  return (
+    <main className="min-h-screen bg-white text-[#172033] dark:bg-slate-950 dark:text-slate-100">
+      <SiteHeader />
+      <p role="status" className="mx-auto max-w-[1080px] px-5 py-16 text-sm text-slate-600 dark:text-slate-300">
+        Loading article…
+      </p>
+      <SiteFooter />
+    </main>
+  );
+}
+
 function renderParagraphLinks(text: string, paragraphIndex: number) {
   const parts: ReactNode[] = [];
   let cursor = 0;
@@ -122,8 +157,9 @@ function renderParagraphLinks(text: string, paragraphIndex: number) {
   return parts;
 }
 
-export default async function ArticlePage({ params }: { params: Promise<{ slug: string }> }) {
+async function ArticleContent({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  await io();
   const db = await getDb();
   const article = await db.collection<ArticlePageRecord>("articles").findOne({ slug, status: "published" });
   if (!article) notFound();
@@ -131,8 +167,10 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   const publishedAt = getArticleDate(article.publishedAt || article.createdAt);
   const publishedLabel = formatArticleDate(publishedAt);
   const content = (article.content || "").trim();
-  const paragraphs = content ? content.split(/\r?\n\s*\r?\n/) : [];
-  const wordCount = content.split(/\s+/).filter(Boolean).length;
+  const richDocument = parseArticleRichDocument(content);
+  const plainContent = richDocument ? getArticleContentText(content) : content;
+  const paragraphs = richDocument ? [] : plainContent ? plainContent.split(/\r?\n\s*\r?\n/) : [];
+  const wordCount = plainContent.split(/\s+/).filter(Boolean).length;
   const readTime = Math.max(1, Math.ceil(wordCount / 220));
   const siteUrl = getSiteUrl();
   const articleUrl = new URL(`/article/${encodeURIComponent(article.slug)}`, siteUrl).toString();
@@ -225,16 +263,20 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
           </figure>
         )}
 
-        <div className="mx-auto mt-10 max-w-[700px] text-slate-800 dark:text-slate-200 sm:mt-14">
-          {paragraphs.map((paragraph, index) => (
-            <p
-              key={index}
-              className={`mb-7 whitespace-pre-wrap text-[18px] leading-[1.85] sm:text-[19px] ${index === 0 ? "first-letter:float-left first-letter:mr-2 first-letter:font-serif first-letter:text-5xl first-letter:font-semibold first-letter:leading-[.9]" : ""}`}
-            >
-              {renderParagraphLinks(paragraph, index)}
-            </p>
-          ))}
-        </div>
+        {richDocument ? (
+          <ArticleRichBody document={richDocument} />
+        ) : (
+          <div className="mx-auto mt-10 max-w-[700px] text-slate-800 dark:text-slate-200 sm:mt-14">
+            {paragraphs.map((paragraph, index) => (
+              <p
+                key={index}
+                className={`mb-7 whitespace-pre-wrap text-[18px] leading-[1.85] sm:text-[19px] ${index === 0 ? "first-letter:float-left first-letter:mr-2 first-letter:font-serif first-letter:text-5xl first-letter:font-semibold first-letter:leading-[.9]" : ""}`}
+              >
+                {renderParagraphLinks(paragraph, index)}
+              </p>
+            ))}
+          </div>
+        )}
         {article.tags?.length ? (
           <nav aria-label="Article topics" className="mx-auto mt-8 flex max-w-[700px] flex-wrap gap-2">
             {article.tags.map((tag) => (

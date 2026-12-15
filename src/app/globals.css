@@ -130,6 +130,17 @@ html.dark .site-logo { filter: brightness(0) invert(1); }
 }
 .site-mobile-drawer { animation: newsroom-drawer-in 220ms ease-out both; }
 
+.rich-article-editor p { min-height: 1.75rem; margin: 0 0 1rem; }
+.rich-article-editor h2 { margin: 1.5rem 0 .75rem; font-family: var(--font-playfair), Georgia, serif; font-size: 1.5rem; font-weight: 700; line-height: 1.3; }
+.rich-article-editor blockquote { margin: 1rem 0; border-left: 3px solid #536b8a; padding-left: 1rem; color: #536b8a; font-style: italic; }
+.rich-article-editor ul, .rich-article-editor ol { margin: .75rem 0 1rem; padding-left: 1.75rem; }
+.rich-article-editor ul { list-style: disc; }
+.rich-article-editor ol { list-style: decimal; }
+.rich-article-editor img { display: block; max-width: 100%; height: auto; margin: 1rem 0; }
+.rich-article-editor figure { margin: 1rem 0; }
+.rich-article-editor video, .rich-article-editor iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; background: #111827; }
+.rich-article-editor a { color: #244b80; text-decoration: underline; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }

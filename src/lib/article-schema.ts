@@ -1,9 +1,14 @@
 import { z } from "zod";
+import { getArticleContentText } from "@/lib/article-rich-content";
+
 export const articleInput = z.object({
   title: z.string().trim().min(5).max(160),
   slug: z.string().trim().min(3).max(180).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
   excerpt: z.string().trim().max(320).default(""),
-  content: z.string().min(30).max(100000),
+  content: z.string().min(30).max(100000).refine(
+    (content) => getArticleContentText(content).trim().length >= 30,
+    "Article content must include at least 30 characters.",
+  ),
   category: z.string().trim().min(2).max(40),
   coverImage: z.string().url().or(z.literal("")),
   author: z.string().trim().min(2).max(80),

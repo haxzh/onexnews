@@ -47,11 +47,11 @@ Scheduled publishing can be triggered by a deployment scheduler using the protec
 - MongoDB Atlas stores article records in the `articles` collection.
 - `src/lib/article-schema.ts` validates article input. Keep it aligned with the article editor and API handlers.
 - `src/lib/db.ts` provides the MongoDB connection; `src/types/article.ts` defines the article types.
-- Cloudinary stores uploaded article images. Uploads go under `onexnews/articles` and are limited to 8 MB.
+- Cloudinary stores article images and videos under `onexnews/articles`. Images are limited to 8 MB; MP4, WebM, and MOV videos are limited to 50 MB. YouTube and Vimeo videos can also be embedded by URL.
 - Upstash Redis is optional. When configured, `src/lib/redis-cache.ts` caches public news data; MongoDB remains the source of truth.
 - Article metadata and organization structured data are generated for search and sharing.
 
-Typical publishing flow: an editor creates an article, fills in its title, content, category, and metadata, uploads an optional cover image, then saves it as a draft or publishes it. Public listings and `/article/[slug]` display published articles.
+Typical publishing flow: an editor creates an article, fills in its title, content, category, and metadata, uploads an optional cover image, then saves it as a draft or publishes it. The article editor supports text formatting, links, inline images, uploaded videos, and YouTube/Vimeo embeds. Rich content is validated and stored as a versioned document; existing plain-text articles continue to display normally. Public listings and `/article/[slug]` display published articles.
 
 ## Useful project map
 
@@ -80,7 +80,7 @@ Use pnpm (the repository includes `pnpm-lock.yaml`):
    pnpm install
    ```
 
-2. Copy `.env.example` to `.env.local` and replace the example values with your own credentials.
+2. Copy `.env.example` to `.env` and replace the example values with your own credentials.
 3. Start the development server:
 
    ```bash
@@ -109,19 +109,19 @@ pnpm start
 | `EDITOR_EMAIL` | No | Optional editor login email |
 | `EDITOR_PASSWORD` | No | Optional editor login password |
 | `CRON_SECRET` | For scheduled publishing | Secret bearer token required by the scheduled-publishing endpoint |
-| `CLOUDINARY_CLOUD_NAME` | For image uploads | Cloudinary cloud name |
-| `CLOUDINARY_API_KEY` | For image uploads | Cloudinary API key |
-| `CLOUDINARY_API_SECRET` | For image uploads | Cloudinary API secret |
+| `CLOUDINARY_CLOUD_NAME` | For media uploads | Cloudinary cloud name |
+| `CLOUDINARY_API_KEY` | For media uploads | Cloudinary API key |
+| `CLOUDINARY_API_SECRET` | For media uploads | Cloudinary API secret |
 | `UPSTASH_REDIS_REST_URL` | No | Enables the optional Redis cache when used with its token |
 | `UPSTASH_REDIS_REST_TOKEN` | No | Upstash Redis REST token |
 | `NEXT_PUBLIC_SITE_URL` | No | Production site URL used for metadata and structured data |
 
-Never commit `.env.local` or real credentials. Configure production values in the deployment provider’s environment settings.
+Never commit `.env` or real credentials. Configure production values in the deployment provider’s environment settings.
 
 ## Deployment checklist
 
 - Set the production environment variables.
 - Use a MongoDB database user with only the permissions the app needs, and allow the deployment to connect to MongoDB Atlas.
-- Configure Cloudinary credentials if editors need image uploads.
+- Configure Cloudinary credentials if editors need image or video uploads.
 - Set `NEXT_PUBLIC_SITE_URL` to the production domain.
 - Run `pnpm lint` and `pnpm build`, then deploy the production build.

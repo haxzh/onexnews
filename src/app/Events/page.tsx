@@ -1,3 +1,3 @@
 import CategoryPage from "@/components/blog/category-page";
 export const instant=false;
-export default function Page(){return <CategoryPage category="Assets" title="Assets"/>}
+export default function Page(){return <CategoryPage category="Events" title="Events"/>}

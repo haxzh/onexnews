@@ -40,7 +40,7 @@ export async function invalidateNewsroomCache() {
   if (!redis) return;
   const categories = [
     "all", "education", "business", "real-estate", "real-state", "events",
-    "assets", "photo-gallery", "entertainment", "health", "culture", "sports",
+    "assets", "photo-gallery", "csr-activity", 
   ];
   const keys = [
     "pressbox:home:published:v2",

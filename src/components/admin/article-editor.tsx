@@ -1,21 +1,383 @@
 "use client";
-import { FormEvent,useState } from "react";
+
+import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft,ImagePlus,LoaderCircle,Save,Send,UploadCloud,X } from "lucide-react";
-type Article={_id?:string;title:string;slug:string;excerpt:string;content:string;category:string;coverImage:string;author:string;tags:string[];status:"draft"|"published";featured:boolean;seoTitle:string;seoDescription:string};
-const empty:Article={title:"",slug:"",excerpt:"",content:"",category:"Latest News",coverImage:"",author:"ONEXNEWS Desk",tags:[],status:"draft",featured:false,seoTitle:"",seoDescription:""};
-const categories=["Latest News","Education","Real State","Events","Assets","Photo & Gallery","Entertainment","Health","Culture"];
-function slugify(v:string){return v.toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");}
-export default function ArticleEditor({initial}:{initial?:Article}){
- const router=useRouter();const [form,setForm]=useState<Article>(initial||empty);const [tags,setTags]=useState((initial?.tags||[]).join(", "));const [busy,setBusy]=useState(false);const [uploading,setUploading]=useState(false);const [error,setError]=useState("");const [success,setSuccess]=useState("");
- function update<K extends keyof Article>(key:K,value:Article[K]){setForm(old=>({...old,[key]:value}));}
- async function upload(file?:File){if(!file)return;setUploading(true);setError("");try{const data=new FormData();data.append("file",file);const r=await fetch("/api/admin/upload",{method:"POST",body:data});const result=await r.json();if(!r.ok)throw new Error(result.error||"Image upload failed.");update("coverImage",result.url);}catch(e){setError(e instanceof Error?e.message:"Upload failed.");}finally{setUploading(false);}}
- async function save(event:FormEvent<HTMLFormElement>){event.preventDefault();setBusy(true);setError("");setSuccess("");const submitter=(event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement|null;const status=submitter?.value==="published"?"published":submitter?.value==="draft"?"draft":form.status;const payload={...form,status,tags:tags.split(",").map(t=>t.trim()).filter(Boolean)};try{const url=form._id?`/api/admin/articles/${form._id}`:"/api/admin/articles";const r=await fetch(url,{method:form._id?"PATCH":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to save article.");setSuccess("Article saved successfully.");if(!form._id){router.replace(`/admin/articles/${d.id}`);}else{router.refresh();}}catch(e){setError(e instanceof Error?e.message:"Unable to save article.");}finally{setBusy(false);}}
- const field="mt-2 h-11 w-full rounded-xl border border-[#d8e1ed] bg-white px-3 text-sm text-[#102A56] outline-none focus:border-[#3970B8] focus:ring-2 focus:ring-[#3970B8]/10";
- return <form onSubmit={save}><div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><Link href="/admin/articles" className="mb-3 inline-flex items-center gap-2 text-xs font-semibold text-[#71839b] hover:text-[#102A56]"><ArrowLeft size={14}/>Back to articles</Link><p className="mb-1 text-[10px] font-black uppercase tracking-[.2em] text-[#3970B8]">Editorial workspace</p><h1 className="font-serif text-3xl font-bold">{form._id?"Edit story":"Write a new story"}</h1></div><div className="flex gap-2"><button type="submit" name="status" value="draft" className={`rounded-xl border px-4 py-3 text-xs font-bold ${form.status==="draft"?"border-[#102A56] bg-[#EAF0F8]":"border-[#d8e1ed]"}`}>Save as draft</button><button disabled={busy} type="submit" name="status" value="published" className="inline-flex items-center gap-2 rounded-xl bg-[#102A56] px-5 py-3 text-xs font-bold text-white hover:bg-[#244B80] disabled:opacity-60"><Send size={14}/>{busy?"Saving...":"Publish story"}</button></div></div>
- {error&&<p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}{success&&<p className="mb-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">{success}</p>}
- <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]"><div className="space-y-5"><section className="rounded-2xl border border-[#d8e1ed] bg-white p-5 sm:p-7"><label className="block text-xs font-bold">Article headline<input required minLength={5} maxLength={160} value={form.title} onChange={e=>{const title=e.target.value;setForm(old=>({...old,title,slug:old._id?old.slug:slugify(title)}));}} placeholder="Write a clear, compelling headline" className={`${field} h-14 text-lg font-semibold`}/></label><label className="mt-5 block text-xs font-bold">URL slug<input required value={form.slug} onChange={e=>update("slug",slugify(e.target.value))} className={field} placeholder="your-article-url"/></label><label className="mt-5 block text-xs font-bold">Short summary<textarea value={form.excerpt} onChange={e=>update("excerpt",e.target.value)} maxLength={320} rows={3} placeholder="A short introduction for article cards and search results..." className="mt-2 w-full rounded-xl border border-[#d8e1ed] p-3 text-sm outline-none focus:border-[#3970B8]"/></label><label className="mt-5 block text-xs font-bold">Article content<textarea required minLength={30} value={form.content} onChange={e=>update("content",e.target.value)} rows={18} placeholder="Write your full article here. Separate paragraphs with a blank line." className="mt-2 w-full rounded-xl border border-[#d8e1ed] p-4 text-sm leading-7 outline-none focus:border-[#3970B8]"/></label><p className="mt-2 text-[10px] text-[#8293aa]">Text editor supports paragraphs. Rich-text formatting and embedded media can be added in a later editor upgrade.</p></section><section className="rounded-2xl border border-[#d8e1ed] bg-white p-5 sm:p-7"><h2 className="font-serif text-xl font-bold">Search engine preview</h2><label className="mt-4 block text-xs font-bold">SEO title<input value={form.seoTitle} onChange={e=>update("seoTitle",e.target.value)} maxLength={70} className={field} placeholder="Leave blank to use article headline"/></label><label className="mt-4 block text-xs font-bold">SEO description<textarea value={form.seoDescription} onChange={e=>update("seoDescription",e.target.value)} maxLength={170} rows={2} className="mt-2 w-full rounded-xl border border-[#d8e1ed] p-3 text-sm outline-none focus:border-[#3970B8]" placeholder="A concise search description"/></label></section></div>
- <aside className="space-y-5"><section className="rounded-2xl border border-[#d8e1ed] bg-white p-5"><h2 className="font-serif text-lg font-bold">Publish settings</h2><label className="mt-4 block text-xs font-bold">Category<select value={form.category} onChange={e=>update("category",e.target.value)} className={field}>{categories.map(c=><option key={c}>{c}</option>)}</select></label><label className="mt-4 block text-xs font-bold">Author<input value={form.author} onChange={e=>update("author",e.target.value)} className={field}/></label><label className="mt-4 block text-xs font-bold">Tags<input value={tags} onChange={e=>setTags(e.target.value)} className={field} placeholder="AI, Real State, innovation"/><span className="mt-1 block text-[10px] font-normal text-[#8293aa]">Separate tags with commas.</span></label><label className="mt-5 flex items-center gap-3 text-xs font-semibold"><input type="checkbox" checked={form.featured} onChange={e=>update("featured",e.target.checked)} className="h-4 w-4 accent-[#102A56]"/>Feature on homepage</label><div className="mt-5 rounded-xl bg-[#F4F7FB] p-3 text-xs text-[#71839b]">Current status: <strong className="text-[#102A56]">{form.status}</strong></div></section>
- <section className="rounded-2xl border border-[#d8e1ed] bg-white p-5"><div className="flex items-center justify-between"><h2 className="font-serif text-lg font-bold">Cover image</h2><ImagePlus size={18} className="text-[#3970B8]"/></div>{form.coverImage?<div className="relative mt-4 overflow-hidden rounded-xl"><img src={form.coverImage} alt="Article cover preview" className="aspect-[16/10] w-full object-cover"/><button type="button" onClick={()=>update("coverImage","")} className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-white text-red-600 shadow"><X size={15}/></button></div>:<label className="mt-4 flex aspect-[16/10] cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#cbd8e8] bg-[#F7F9FC] text-center hover:border-[#3970B8]"><UploadCloud size={26} className="text-[#3970B8]"/><span className="mt-2 text-xs font-bold">Upload cover photo</span><span className="mt-1 text-[10px] text-[#8293aa]">JPG, PNG or WebP · max 8 MB</span><input type="file" accept="image/*" className="hidden" disabled={uploading} onChange={e=>upload(e.target.files?.[0])}/></label>}{uploading&&<p className="mt-3 flex items-center gap-2 text-xs text-[#3970B8]"><LoaderCircle className="animate-spin" size={14}/>Uploading image...</p>}<label className="mt-4 block text-xs font-bold">Or paste image URL<input value={form.coverImage} onChange={e=>update("coverImage",e.target.value)} className={field} placeholder="https://..."/></label></section><button disabled={busy||uploading} type="submit" className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#102A56] text-sm font-bold text-white hover:bg-[#244B80] disabled:opacity-60"><Save size={16}/>{busy?"Saving article...":"Save article"}</button></aside></div></form>;
+import Image from "next/image";
+import { EDUCATION_PROGRAMS, findEducationProgram, isEducationProgramTag } from "@/lib/education-programs";
+import { getArticleContentText } from "@/lib/article-rich-content";
+import RichArticleEditor from "@/components/admin/rich-article-editor";
+import {
+  ArrowLeft,
+  ImagePlus,
+  LoaderCircle,
+  Save,
+  Send,
+  UploadCloud,
+  X,
+} from "lucide-react";
+
+type Article = {
+  _id?: string;
+  title: string;
+  slug: string;
+  excerpt: string;
+  content: string;
+  category: string;
+  coverImage: string;
+  author: string;
+  tags: string[];
+  status: "draft" | "published";
+  featured: boolean;
+  seoTitle: string;
+  seoDescription: string;
+};
+
+const empty: Article = {
+  title: "",
+  slug: "",
+  excerpt: "",
+  content: "",
+  category: "Latest News",
+  coverImage: "",
+  author: "ONEXNEWS Desk",
+  tags: [],
+  status: "draft",
+  featured: false,
+  seoTitle: "",
+  seoDescription: "",
+};
+
+const categories = [
+  "Latest News",
+  "Education",
+  "Business",
+  "Real State",
+  "Events",
+  "Assets",
+  "Photo & Gallery",
+  "CSR Activity",
+];
+
+const inputClass = "mt-2 h-11 w-full border border-[#d9dfe6] bg-white px-3 text-sm text-[#111820] outline-none transition placeholder:text-[#9aa4b1] focus:border-[#536b8a] focus:ring-2 focus:ring-[#536b8a]/10";
+const textAreaClass = "mt-2 w-full border border-[#d9dfe6] bg-white p-3 text-sm leading-6 text-[#111820] outline-none transition placeholder:text-[#9aa4b1] focus:border-[#536b8a] focus:ring-2 focus:ring-[#536b8a]/10";
+
+function slugify(value: string) {
+  return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+export default function ArticleEditor({ initial }: { initial?: Article }) {
+  const router = useRouter();
+  const [form, setForm] = useState<Article>(initial || empty);
+  const [educationProgram, setEducationProgram] = useState(() =>
+    initial?.category === "Education" ? findEducationProgram(initial.tags) || "" : ""
+  );
+  const [tags, setTags] = useState(() =>
+    (initial?.tags || [])
+      .filter((tag) => !(initial?.category === "Education" && isEducationProgramTag(tag)))
+      .join(", ")
+  );
+  const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [contentEditorInvalid, setContentEditorInvalid] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+
+  function update<K extends keyof Article>(key: K, value: Article[K]) {
+    setForm((current) => ({ ...current, [key]: value }));
+  }
+
+  async function uploadMedia(file: File, kind: "image" | "video") {
+    const data = new FormData();
+    data.append("file", file);
+    data.append("kind", kind);
+    const response = await fetch("/api/admin/upload", { method: "POST", body: data });
+    const result = await response.json() as { url?: unknown; error?: unknown };
+    if (!response.ok) {
+      throw new Error(typeof result.error === "string" ? result.error : `${kind === "image" ? "Image" : "Video"} upload failed.`);
+    }
+    if (typeof result.url !== "string") throw new Error("Media upload did not return a URL.");
+    return result.url;
+  }
+
+  async function uploadCover(file?: File) {
+    if (!file) return;
+    setUploading(true);
+    setError("");
+    try {
+      update("coverImage", await uploadMedia(file, "image"));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Image upload failed.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function uploadInlineMedia(file: File, kind: "image" | "video") {
+    setUploading(true);
+    try {
+      return await uploadMedia(file, kind);
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setSuccess("");
+    if (contentEditorInvalid) {
+      setError("Fix the article content issue before saving.");
+      return;
+    }
+    if (getArticleContentText(form.content).trim().length < 30) {
+      setError("Article content must include at least 30 characters.");
+      return;
+    }
+    setBusy(true);
+
+    const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+    const status = submitter?.value === "published"
+      ? "published"
+      : submitter?.value === "draft"
+        ? "draft"
+        : form.status;
+    const articleTags = tags.split(",").map((tag) => tag.trim()).filter(Boolean)
+      .filter((tag) => !(form.category === "Education" && isEducationProgramTag(tag)));
+    if (form.category === "Education" && educationProgram) articleTags.push(educationProgram);
+    const payload = { ...form, status, tags: articleTags };
+
+    try {
+      const url = form._id ? `/api/admin/articles/${form._id}` : "/api/admin/articles";
+      const response = await fetch(url, {
+        method: form._id ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Unable to save article.");
+      setSuccess("Article saved successfully.");
+      if (!form._id) router.replace(`/admin/articles/${result.id}`);
+      else router.refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to save article.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={save}>
+      <div className="mb-7 flex flex-col justify-between gap-5 border-b border-[#dfe3e8] pb-7 sm:flex-row sm:items-end">
+        <div>
+          <Link href="/admin/articles" className="mb-3 inline-flex items-center gap-2 text-xs font-semibold text-[#687282] transition hover:text-[#09234b]">
+            <ArrowLeft size={14} /> Back to articles
+          </Link>
+          <p className="mb-1 text-[9px] font-bold uppercase tracking-[.18em] text-[#536b8a]">Editorial workspace</p>
+          <h2 className="font-serif text-3xl font-bold tracking-[-.03em] text-[#111820]">
+            {form._id ? "Edit story" : "Write a new story"}
+          </h2>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="submit"
+            name="status"
+            value="draft"
+            disabled={busy || uploading}
+            className="inline-flex items-center gap-2 border border-[#cfd6df] bg-white px-4 py-3 text-xs font-bold text-[#344054] transition hover:border-[#536b8a] disabled:opacity-50"
+          >
+            <Save size={14} /> Save draft
+          </button>
+          <button
+            disabled={busy || uploading}
+            type="submit"
+            name="status"
+            value="published"
+            className="inline-flex items-center gap-2 bg-[#09234b] px-5 py-3 text-xs font-bold text-white transition hover:bg-[#173c6c] disabled:opacity-50"
+          >
+            <Send size={14} /> {busy ? "Saving..." : "Publish story"}
+          </button>
+        </div>
+      </div>
+
+      {error && <p role="alert" className="mb-4 border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
+      {success && <p role="status" className="mb-4 border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{success}</p>}
+
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="space-y-5">
+          <section className="border border-[#e1e5ea] bg-white p-5 sm:p-7">
+            <div className="mb-6 border-b border-[#edf0f3] pb-4">
+              <p className="text-[9px] font-bold uppercase tracking-[.16em] text-[#687282]">Story content</p>
+              <h3 className="mt-1 font-serif text-xl font-bold text-[#111820]">Start with the details</h3>
+            </div>
+
+            <label className="block text-xs font-bold text-[#344054]">
+              Article headline
+              <input
+                required
+                minLength={5}
+                maxLength={160}
+                value={form.title}
+                onChange={(event) => {
+                  const title = event.target.value;
+                  setForm((current) => ({ ...current, title, slug: current._id ? current.slug : slugify(title) }));
+                }}
+                placeholder="Write a clear, compelling headline"
+                className={`${inputClass} h-14 text-lg font-semibold`}
+              />
+            </label>
+
+            <label className="mt-5 block text-xs font-bold text-[#344054]">
+              URL slug
+              <input required value={form.slug} onChange={(event) => update("slug", slugify(event.target.value))} className={inputClass} placeholder="your-article-url" />
+            </label>
+
+            <label className="mt-5 block text-xs font-bold text-[#344054]">
+              Short summary
+              <textarea
+                value={form.excerpt}
+                onChange={(event) => update("excerpt", event.target.value)}
+                maxLength={320}
+                rows={3}
+                placeholder="A short introduction for article cards and search results..."
+                className={textAreaClass}
+              />
+              <span className="mt-1 block text-right text-[10px] font-normal text-[#8993a0]">{form.excerpt.length}/320</span>
+            </label>
+
+            <div className="mt-5 block text-xs font-bold text-[#344054]">
+              Article content
+              <RichArticleEditor
+                content={form.content}
+                onChange={(content) => update("content", content)}
+                onUpload={uploadInlineMedia}
+                onValidationChange={setContentEditorInvalid}
+              />
+              <span className="mt-2 block text-[10px] font-normal text-[#8993a0]">
+                {getArticleContentText(form.content).trim().length} characters · Minimum 30 characters.
+              </span>
+            </div>
+          </section>
+
+          <section className="border border-[#e1e5ea] bg-white p-5 sm:p-7">
+            <div className="mb-5">
+              <p className="text-[9px] font-bold uppercase tracking-[.16em] text-[#687282]">Search appearance</p>
+              <h3 className="mt-1 font-serif text-xl font-bold text-[#111820]">SEO preview details</h3>
+            </div>
+            <label className="block text-xs font-bold text-[#344054]">
+              SEO title
+              <input value={form.seoTitle} onChange={(event) => update("seoTitle", event.target.value)} maxLength={70} className={inputClass} placeholder="Leave blank to use article headline" />
+            </label>
+            <label className="mt-4 block text-xs font-bold text-[#344054]">
+              SEO description
+              <textarea value={form.seoDescription} onChange={(event) => update("seoDescription", event.target.value)} maxLength={170} rows={2} className={textAreaClass} placeholder="A concise search description" />
+            </label>
+          </section>
+        </div>
+
+        <aside className="space-y-5 xl:sticky xl:top-[92px]">
+          <section className="border border-[#e1e5ea] bg-white p-5">
+            <div className="mb-5 border-b border-[#edf0f3] pb-4">
+              <p className="text-[9px] font-bold uppercase tracking-[.16em] text-[#687282]">Publishing</p>
+              <h3 className="mt-1 font-serif text-lg font-bold text-[#111820]">Story settings</h3>
+            </div>
+            <label className="block text-xs font-bold text-[#344054]">
+              Category
+              <select
+                value={form.category}
+                onChange={(event) => {
+                  const category = event.target.value;
+                  update("category", category);
+                  if (category === "Education") {
+                    const currentTags = tags.split(",").map((tag) => tag.trim()).filter(Boolean);
+                    setEducationProgram(findEducationProgram(currentTags) || "");
+                    setTags(currentTags.filter((tag) => !isEducationProgramTag(tag)).join(", "));
+                  } else {
+                    setEducationProgram("");
+                  }
+                }}
+                className={inputClass}
+              >
+                {categories.map((category) => <option key={category}>{category}</option>)}
+              </select>
+            </label>
+            {form.category === "Education" && (
+              <label className="mt-4 block text-xs font-bold text-[#344054]">
+                Education program
+                <select value={educationProgram} onChange={(event) => setEducationProgram(event.target.value)} className={inputClass}>
+                  <option value="">General Education</option>
+                  {EDUCATION_PROGRAMS.map((program) => <option key={program} value={program}>{program}</option>)}
+                </select>
+                <span className="mt-1 block text-[10px] font-normal text-[#8993a0]">
+                  Choose a program to list this story in its Education submenu.
+                </span>
+              </label>
+            )}
+            <label className="mt-4 block text-xs font-bold text-[#344054]">
+              Author
+              <input value={form.author} onChange={(event) => update("author", event.target.value)} className={inputClass} />
+            </label>
+            <label className="mt-4 block text-xs font-bold text-[#344054]">
+              Tags
+              <input value={tags} onChange={(event) => setTags(event.target.value)} className={inputClass} placeholder="AI, Real State, innovation" />
+              <span className="mt-1 block text-[10px] font-normal text-[#8993a0]">Separate tags with commas.</span>
+            </label>
+            <label className="mt-5 flex items-center gap-3 border-t border-[#edf0f3] pt-4 text-xs font-semibold text-[#344054]">
+              <input type="checkbox" checked={form.featured} onChange={(event) => update("featured", event.target.checked)} className="h-4 w-4 accent-[#09234b]" />
+              Feature on homepage
+            </label>
+            <div className="mt-4 flex items-center justify-between bg-[#f5f7f9] px-3 py-3 text-xs text-[#687282]">
+              Current status
+              <span className="font-bold capitalize text-[#111820]">{form.status}</span>
+            </div>
+          </section>
+
+          <section className="border border-[#e1e5ea] bg-white p-5">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-[9px] font-bold uppercase tracking-[.16em] text-[#687282]">Media</p>
+                <h3 className="mt-1 font-serif text-lg font-bold text-[#111820]">Cover image</h3>
+              </div>
+              <ImagePlus size={18} className="text-[#536b8a]" />
+            </div>
+
+            {form.coverImage ? (
+              <div className="relative mt-4 aspect-[16/10] overflow-hidden bg-[#f1f3f6]">
+                <Image src={form.coverImage} alt="Article cover preview" fill unoptimized className="object-cover" />
+                <button
+                  type="button"
+                  onClick={() => update("coverImage", "")}
+                  className="absolute right-2 top-2 grid h-8 w-8 place-items-center bg-white text-[#9b4141] shadow"
+                  aria-label="Remove cover image"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+            ) : (
+              <label className="mt-4 flex aspect-[16/10] cursor-pointer flex-col items-center justify-center border border-dashed border-[#cbd3dc] bg-[#f7f8fa] text-center transition hover:border-[#536b8a]">
+                <UploadCloud size={25} className="text-[#536b8a]" />
+                <span className="mt-2 text-xs font-bold text-[#344054]">Upload cover photo</span>
+                <span className="mt-1 text-[10px] text-[#8993a0]">JPG, PNG or WebP · max 8 MB</span>
+                <input type="file" accept="image/*" className="sr-only" disabled={uploading} onChange={(event) => uploadCover(event.target.files?.[0])} />
+              </label>
+            )}
+
+            {uploading && <p className="mt-3 flex items-center gap-2 text-xs text-[#536b8a]"><LoaderCircle className="animate-spin" size={14} /> Uploading image...</p>}
+            <label className="mt-4 block text-xs font-bold text-[#344054]">
+              Or paste image URL
+              <input value={form.coverImage} onChange={(event) => update("coverImage", event.target.value)} className={inputClass} placeholder="https://..." />
+            </label>
+          </section>
+
+          <button
+            disabled={busy || uploading}
+            type="submit"
+            className="flex h-12 w-full items-center justify-center gap-2 bg-[#09234b] text-sm font-bold text-white transition hover:bg-[#173c6c] disabled:opacity-50"
+          >
+            <Save size={16} /> {busy ? "Saving article..." : "Save article"}
+          </button>
+        </aside>
+      </div>
+    </form>
+  );
 }
