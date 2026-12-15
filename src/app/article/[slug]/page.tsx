@@ -7,6 +7,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Clock3 } from "lucide-react";
 import SiteHeader from "@/components/Navbar/page";
 import ArticleActions from "@/components/screens/article/article-actions";
+import ArticleComments from "@/components/screens/article/article-comments";
 import SiteFooter from "@/components/layout/site-footer";
 import ReadingProgress from "@/components/screens/article/reading-progress";
 import { formatArticleDate } from "@/lib/format-article-date";
@@ -228,6 +229,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
           ))}
         </div>
         <ArticleActions slug={article.slug} title={article.title} />
+        <ArticleComments slug={article.slug} />
       </article>
       <SiteFooter />
     </main>

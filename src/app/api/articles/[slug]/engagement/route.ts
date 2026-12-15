@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getDb } from "@/lib/db";
 import { checkPublicRateLimit } from "@/lib/rate-limit";
 import { ensureArticleEngagementIndexes, recordArticleView } from "@/lib/article-views";
+import { isSameOrigin } from "@/lib/request-origin";
 
 type Context = { params: Promise<{ slug: string }> };
 
@@ -28,16 +29,6 @@ function jsonResponse(body: unknown, status = 200, headers?: HeadersInit) {
     status,
     headers: { "Cache-Control": "no-store", ...headers },
   });
-}
-
-function isSameOrigin(request: NextRequest) {
-  const origin = request.headers.get("origin");
-  if (!origin) return false;
-  try {
-    return new URL(origin).origin === request.nextUrl.origin;
-  } catch {
-    return false;
-  }
 }
 
 function hashSessionId(sessionId: string) {
