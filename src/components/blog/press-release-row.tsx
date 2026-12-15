@@ -3,17 +3,19 @@ import Link from "next/link";
 import { ArrowUpRight, CalendarDays } from "lucide-react";
 import { formatArticleDate } from "@/lib/format-article-date";
 import { getArticleCategories } from "@/lib/article-categories";
+import { getArticleCoverImageAlt, getOptimizedArticleImageUrl } from "@/lib/article-cover";
 import type { ArticleSummary } from "@/types/article";
 
 export default function PressReleaseRow({ article }: { article: ArticleSummary }) {
   const date = article.publishedAt || article.createdAt;
   const formattedDate = formatArticleDate(date);
   const categories = getArticleCategories(article);
+  const coverImageUrl = getOptimizedArticleImageUrl(article.coverImage, 800);
   return (
     <article className="group min-w-0">
       <Link href={"/article/" + article.slug} aria-label={"Read " + article.title} className="relative block aspect-[1.42] overflow-hidden bg-[#e8ebef]">
-        {article.coverImage ? (
-          <Image src={article.coverImage} alt={article.title} fill sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw" unoptimized className="object-cover transition duration-500 ease-out group-hover:scale-[1.03]"/>
+        {coverImageUrl ? (
+          <Image src={coverImageUrl} alt={getArticleCoverImageAlt(article.coverImage, article.title)} fill sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw" unoptimized className="object-cover transition duration-500 ease-out group-hover:scale-[1.03]"/>
         ) : (
           <span className="grid h-full place-items-center font-serif text-3xl font-bold tracking-tight text-[#9aabc0]">ONEXNEWS</span>
         )}

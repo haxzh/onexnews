@@ -6,17 +6,20 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Search } from "lucide-react";
 import { formatArticleDate } from "@/lib/format-article-date";
 import { getArticleCategories } from "@/lib/article-categories";
+import { getArticleCoverImageAlt, getOptimizedArticleImageUrl, type ArticleCoverValue } from "@/lib/article-cover";
 
 type Story = {
   _id: string;
   slug: string;
   title: string;
   category: string;
+  primaryCategory?: string;
+  secondaryCategories?: string[];
   categories?: string[];
   author?: string;
   tags?: string[];
   excerpt?: string;
-  coverImage?: string;
+  coverImage?: ArticleCoverValue;
   publishedAt?: string;
   createdAt?: string;
 };
@@ -44,7 +47,7 @@ const categories = [
   "Real State",
   "Events",
   "Assets",
-  "photo-gallery",
+  "Photo & Gallery",
   "CSR Activity",
   "Latest News",
 ];
@@ -197,10 +200,11 @@ export default function StoryArchive({
             <div className="grid gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">
               {result.articles.map((article) => {
                 const articleCategories = getArticleCategories(article);
+                const coverImageUrl = getOptimizedArticleImageUrl(article.coverImage, 800);
                 return (
                 <article key={article._id} className="group min-w-0">
                   <Link href={`/article/${encodeURIComponent(article.slug)}`} aria-label={`Read ${article.title}`} className="relative block aspect-[1.42] overflow-hidden bg-[#e8ebef]">
-                    {article.coverImage ? <Image src={article.coverImage} alt={article.title} fill sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw" unoptimized className="object-cover transition duration-500 group-hover:scale-[1.03]" /> : <span className="grid h-full place-items-center font-serif text-2xl font-bold text-[#9aabc0]">ONEXNEWS</span>}
+                    {coverImageUrl ? <Image src={coverImageUrl} alt={getArticleCoverImageAlt(article.coverImage, article.title)} fill sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw" unoptimized className="object-cover transition duration-500 group-hover:scale-[1.03]" /> : <span className="grid h-full place-items-center font-serif text-2xl font-bold text-[#9aabc0]">ONEXNEWS</span>}
                   <span title={articleCategories.join(", ")} className="absolute left-3 top-3 max-w-[90%] truncate bg-white px-2.5 py-1.5 text-[9px] font-bold uppercase tracking-[.12em] text-[#09234b]">
                     {articleCategories[0]}{articleCategories.length > 1 ? ` +${articleCategories.length - 1}` : ""}
                   </span>

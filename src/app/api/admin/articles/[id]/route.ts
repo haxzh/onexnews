@@ -6,8 +6,12 @@ import { articleInput } from "@/lib/article-schema";
 import { createArticleRevision } from "@/lib/article-revisions";
 import { recordAdminActivity } from "@/lib/admin-activity";
 import { invalidateNewsroomCache } from "@/lib/redis-cache";
+import { findRecentArticleTitleDuplicate } from "@/lib/article-duplicates";
+import { calculateArticleReadTime } from "@/lib/article-excerpt";
+import { isSameOrigin } from "@/lib/request-origin";
 type Context = { params: Promise<{ id: string }> };
 export async function PATCH(request: NextRequest, context: Context) {
+  if (!isSameOrigin(request)) return NextResponse.json({ error: "Article requests must come from this site." }, { status: 403 });
   if (!await isAdminRequest()) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { id } = await context.params;
   if (!ObjectId.isValid(id)) return NextResponse.json({ error: "Invalid article id." }, { status: 400 });
@@ -37,6 +41,12 @@ export async function PATCH(request: NextRequest, context: Context) {
     if (!previous) return NextResponse.json({ error: "Article not found." }, { status: 404 });
     const duplicate = await collection.findOne({ slug: parsed.data.slug, _id: { $ne: articleId } });
     if (duplicate) return NextResponse.json({ error: "This slug is already in use." }, { status: 409 });
+    if (
+      parsed.data.status !== "draft"
+      && await findRecentArticleTitleDuplicate(collection, parsed.data.title, articleId)
+    ) {
+      return NextResponse.json({ error: "A story with this headline was published or scheduled within the last 24 hours." }, { status: 409 });
+    }
 
     await createArticleRevision(db, articleId, previous, "edit");
     const now = new Date();
@@ -48,6 +58,8 @@ export async function PATCH(request: NextRequest, context: Context) {
       {
         $set: {
           ...parsed.data,
+          categories: Array.isArray(previous.categories) ? previous.categories : parsed.data.categories,
+          readTimeMinutes: calculateArticleReadTime(parsed.data.content),
           author: parsed.data.author === "ONEXNEWS Desk" && typeof settings?.defaultAuthor === "string"
             ? settings.defaultAuthor
             : parsed.data.author,
@@ -67,6 +79,7 @@ export async function PATCH(request: NextRequest, context: Context) {
   }
 }
 export async function DELETE(_request: NextRequest, context: Context) {
+  if (!isSameOrigin(_request)) return NextResponse.json({ error: "Article requests must come from this site." }, { status: 403 });
   if (!await isAdministratorRequest()) return NextResponse.json({ error: "Administrator access required." }, { status: 403 });
   const { id } = await context.params;
   if (!ObjectId.isValid(id)) return NextResponse.json({ error: "Invalid article id." }, { status: 400 });

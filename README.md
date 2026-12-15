@@ -22,7 +22,7 @@ ONEXNEWS is a responsive digital newsroom and news-publishing website. Readers b
 - Searchable news archives with category, author, tag, date-range, and popularity filters; individual article pages.
 - Author and topic archives, plus generated `sitemap.xml`, `robots.txt`, and `rss.xml`.
 - Article reading progress, related topic links, view/like/bookmark actions, sharing, and moderated comments.
-- Category pages for Education, Business, Real Estate, Events, Assets, photo-gallery, and CSR Activity.
+- Category pages for Education, Business, Real State, Events, Assets, Photo & Gallery, Corporate News, and CSR Activity.
 - Trending, about, contact, editorial-policy, privacy-policy, and terms pages.
 - Responsive navigation and newsroom links for readers.
 
@@ -47,11 +47,11 @@ Scheduled publishing can be triggered by a deployment scheduler using the protec
 - MongoDB Atlas stores article records in the `articles` collection.
 - `src/lib/article-schema.ts` validates article input. Keep it aligned with the article editor and API handlers.
 - `src/lib/db.ts` provides the MongoDB connection; `src/types/article.ts` defines the article types.
-- Cloudinary stores article images and videos under `onexnews/articles`. Images are limited to 8 MB; MP4, WebM, and MOV videos are limited to 50 MB. YouTube and Vimeo videos can also be embedded by URL.
+- Cloudinary stores article images and videos under `onexnews/articles`. Public Cloudinary images request display-sized `f_auto`/`q_auto` renditions, with responsive widths for the hero; original uploads remain unchanged. Images are limited to 8 MB; MP4, WebM, and MOV videos are limited to 50 MB. YouTube and Vimeo videos can also be embedded by URL.
 - Upstash Redis is optional. When configured, `src/lib/redis-cache.ts` caches public news data; MongoDB remains the source of truth.
 - Article metadata and organization structured data are generated for search and sharing.
 
-Typical publishing flow: an editor creates an article, fills in its title, content, category, and metadata, uploads an optional cover image, then saves it as a draft or publishes it. The article editor supports text formatting, links, inline images, uploaded videos, and YouTube/Vimeo embeds. Rich content is validated and stored as a versioned document; existing plain-text articles continue to display normally. Public listings and `/article/[slug]` display published articles.
+Typical publishing flow: an editor creates an article, fills in its title, content, primary category and up to two secondary categories, and adds a cover image with meaningful alt text. Drafts may be saved before meeting the publication checks; published and scheduled stories require a headline of at least 12 characters, at least 200 characters of body text, a 40–200 character summary, and an accessible cover image. Empty summaries are generated from complete sentence boundaries when possible. The article editor supports text formatting, links, inline images, uploaded videos, and YouTube/Vimeo embeds. Rich content is validated and stored as a versioned document; existing plain-text articles continue to display normally. Public listings and `/article/[slug]` display published articles.
 
 ## Useful project map
 
@@ -96,6 +96,22 @@ pnpm lint
 pnpm build
 pnpm start
 ```
+
+### Database migrations
+
+The migration scripts are dry-run by default and do not delete records. Back up the database before applying changes:
+
+```bash
+pnpm run db:migrate:articles
+pnpm run db:migrate:articles -- --apply
+pnpm run db:migrate:placeholders
+pnpm run db:migrate:placeholders -- --apply
+pnpm run db:migrate:placeholders -- --rollback --apply
+pnpm run db:setup-indexes
+pnpm run db:setup-indexes -- --apply
+```
+
+The article migration backfills primary/secondary categories, converts legacy cover-image URLs to metadata objects, and fills missing excerpts/read times where it can do so without cutting a sentence. The placeholder migration marks the four identified placeholder stories as drafts and records their prior statuses for rollback. Index setup reports conflicts such as duplicate slugs instead of hiding them. Review dry-run output and verify the target database before using `--apply`.
 
 ## Environment variables
 

@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "db:migrate:articles": "node scripts/migrate-articles.mjs",
+    "db:migrate:placeholders": "node scripts/unpublish-placeholder-articles.mjs",
+    "db:setup-indexes": "node scripts/setup-indexes.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

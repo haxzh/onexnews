@@ -118,7 +118,13 @@ async function CategoryStories({ category, title, normalizedSearch }: CategorySt
     const conditions: Record<string, unknown>[] = [];
     if (category) {
       const categoryMatch = { $regex: "^" + category + "$", $options: "i" };
-      conditions.push({ $or: [{ category: categoryMatch }, { categories: categoryMatch }] });
+      conditions.push({
+        $or: [
+          { primaryCategory: categoryMatch },
+          { secondaryCategories: categoryMatch },
+          { category: categoryMatch },
+        ],
+      });
     }
     if (normalizedSearch) {
       const safeSearch = normalizedSearch.replace(/[^a-zA-Z0-9 -]/g, "");
@@ -132,7 +138,23 @@ async function CategoryStories({ category, title, normalizedSearch }: CategorySt
       }
     }
     if (conditions.length) filter.$and = conditions;
-    return db.collection<ArticleSummary>("articles").find(filter).sort({ featured: -1, publishedAt: -1, createdAt: -1 }).limit(40).toArray();
+    return db.collection<ArticleSummary>("articles").find(filter, {
+      projection: {
+        _id: 1,
+        slug: 1,
+        title: 1,
+        category: 1,
+        primaryCategory: 1,
+        secondaryCategories: 1,
+        author: 1,
+        tags: 1,
+        excerpt: 1,
+        coverImage: 1,
+        featured: 1,
+        publishedAt: 1,
+        createdAt: 1,
+      },
+    }).sort({ featured: -1, publishedAt: -1, createdAt: -1 }).limit(40).toArray();
   });
 
   return (

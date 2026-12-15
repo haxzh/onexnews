@@ -5,6 +5,7 @@ import { isAdminRequest } from "@/lib/admin-auth";
 import { getDb } from "@/lib/db";
 import { recordAdminActivity } from "@/lib/admin-activity";
 import { invalidateNewsroomCache } from "@/lib/redis-cache";
+import { isSameOrigin } from "@/lib/request-origin";
 
 const homepageInput = z.object({
   featuredArticleIds: z.array(z.string().refine(ObjectId.isValid, "Invalid article id.")).max(7).refine(
@@ -36,6 +37,7 @@ export async function GET() {
 }
 
 export async function PATCH(request: NextRequest) {
+  if (!isSameOrigin(request)) return NextResponse.json({ error: "Homepage requests must come from this site." }, { status: 403 });
   if (!await isAdminRequest()) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   let input: unknown;
   try {

@@ -43,7 +43,13 @@ export async function getPublicArticles(db: Db, filters: PublicArticleFilters) {
   if (tag && tag.length > 80) throw new PublicArticleFilterError("Tag is too long.");
   if (category) {
     const categoryMatch = { $regex: `^${escapeRegex(category)}$`, $options: "i" };
-    filter.$and = [{ $or: [{ category: categoryMatch }, { categories: categoryMatch }] }];
+    filter.$and = [{
+      $or: [
+        { primaryCategory: categoryMatch },
+        { secondaryCategories: categoryMatch },
+        { category: categoryMatch },
+      ],
+    }];
   }
   if (author) filter.author = { $regex: `^${escapeRegex(author)}$`, $options: "i" };
   if (tag) filter.tags = { $regex: `^${escapeRegex(tag)}$`, $options: "i" };
@@ -72,8 +78,24 @@ export async function getPublicArticles(db: Db, filters: PublicArticleFilters) {
     ? { views: -1 as const, publishedAt: -1 as const, createdAt: -1 as const }
     : { publishedAt: -1 as const, createdAt: -1 as const };
   const collection = db.collection<ArticleSummary>("articles");
+  const projection = {
+    _id: 1,
+    slug: 1,
+    title: 1,
+    category: 1,
+    primaryCategory: 1,
+    secondaryCategories: 1,
+    author: 1,
+    tags: 1,
+    excerpt: 1,
+    coverImage: 1,
+    featured: 1,
+    readTimeMinutes: 1,
+    publishedAt: 1,
+    createdAt: 1,
+  };
   const [articles, total] = await Promise.all([
-    collection.find(filter).sort(sort).skip((page - 1) * limit).limit(limit).toArray(),
+    collection.find(filter, { projection }).sort(sort).skip((page - 1) * limit).limit(limit).toArray(),
     collection.countDocuments(filter),
   ]);
   return { articles, total, page, pages: Math.ceil(total / limit) };

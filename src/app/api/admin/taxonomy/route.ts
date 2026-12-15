@@ -5,6 +5,7 @@ import { isAdminRequest } from "@/lib/admin-auth";
 import { getDb } from "@/lib/db";
 import { recordAdminActivity } from "@/lib/admin-activity";
 import { invalidateNewsroomCache } from "@/lib/redis-cache";
+import { isSameOrigin } from "@/lib/request-origin";
 
 type TaxonomyKind = "category" | "author" | "tag";
 const taxonomyInput = z.object({
@@ -24,7 +25,7 @@ export async function GET() {
           $project: {
             categoryNames: {
               $setUnion: [
-                { $cond: [{ $isArray: "$categories" }, "$categories", []] },
+                { $cond: [{ $isArray: "$secondaryCategories" }, "$secondaryCategories", []] },
                 ["$category"],
               ],
             },
@@ -53,6 +54,7 @@ export async function GET() {
 }
 
 export async function PATCH(request: NextRequest) {
+  if (!isSameOrigin(request)) return NextResponse.json({ error: "Taxonomy requests must come from this site." }, { status: 403 });
   if (!await isAdminRequest()) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   let input: unknown;
   try {
@@ -79,7 +81,7 @@ export async function PATCH(request: NextRequest) {
     const collection = db.collection("articles");
     const field = fields[parsed.data.type];
     const duplicateFilter = parsed.data.type === "category"
-      ? { $or: [{ category: parsed.data.to }, { categories: parsed.data.to }] }
+      ? { $or: [{ category: parsed.data.to }, { primaryCategory: parsed.data.to }, { secondaryCategories: parsed.data.to }] }
       : { [field]: parsed.data.to };
     const existing = await collection.countDocuments(duplicateFilter);
     if (existing) return NextResponse.json({ error: `“${parsed.data.to}” is already in use.` }, { status: 409 });
@@ -95,9 +97,15 @@ export async function PATCH(request: NextRequest) {
       const result = await collection.bulkWrite(operations);
       updated = result.modifiedCount;
     } else if (parsed.data.type === "category") {
-      const affected = await collection.find<{ _id: ObjectId; category: string; categories?: string[] }>(
-        { $or: [{ category: parsed.data.from }, { categories: parsed.data.from }] },
-        { projection: { _id: 1, category: 1, categories: 1 } },
+      const affected = await collection.find<{
+        _id: ObjectId;
+        category: string;
+        primaryCategory?: string;
+        secondaryCategories?: string[];
+        categories?: string[];
+      }>(
+        { $or: [{ category: parsed.data.from }, { primaryCategory: parsed.data.from }, { secondaryCategories: parsed.data.from }] },
+        { projection: { _id: 1, category: 1, primaryCategory: 1, secondaryCategories: 1, categories: 1 } },
       ).toArray();
       if (!affected.length) return NextResponse.json({ error: "No articles use this category." }, { status: 404 });
       const operations = affected.map((article) => {
@@ -105,12 +113,16 @@ export async function PATCH(request: NextRequest) {
           (article.categories?.length ? article.categories : [article.category])
             .map((category) => category === parsed.data.from ? parsed.data.to : category),
         ));
+        const secondaryCategories = (article.secondaryCategories || [])
+          .map((category) => category === parsed.data.from ? parsed.data.to : category);
         return {
           updateOne: {
             filter: { _id: article._id },
             update: {
               $set: {
                 category: article.category === parsed.data.from ? parsed.data.to : article.category,
+                primaryCategory: article.primaryCategory === parsed.data.from ? parsed.data.to : article.primaryCategory || article.category,
+                secondaryCategories,
                 categories,
                 updatedAt: new Date(),
               },

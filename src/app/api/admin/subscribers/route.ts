@@ -4,6 +4,7 @@ import { z } from "zod";
 import { isAdminRequest } from "@/lib/admin-auth";
 import { getDb } from "@/lib/db";
 import { recordAdminActivity } from "@/lib/admin-activity";
+import { isSameOrigin } from "@/lib/request-origin";
 
 type Subscriber = {
   _id: ObjectId;
@@ -51,6 +52,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
+  if (!isSameOrigin(request)) return NextResponse.json({ error: "Subscriber requests must come from this site." }, { status: 403 });
   if (!await isAdminRequest()) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   let input: unknown;
   try {

@@ -17,6 +17,8 @@ import ReadingProgress from "@/components/screens/article/reading-progress";
 import { formatArticleDate } from "@/lib/format-article-date";
 import { getArticleContentText, parseArticleRichDocument } from "@/lib/article-rich-content";
 import { getArticleCategories } from "@/lib/article-categories";
+import { getArticleCoverImageAlt, getOptimizedArticleImageUrl, type ArticleCoverValue } from "@/lib/article-cover";
+import { calculateArticleReadTime } from "@/lib/article-excerpt";
 import { getDb } from "@/lib/db";
 
 type ArticlePageRecord = {
@@ -24,12 +26,15 @@ type ArticlePageRecord = {
   slug: string;
   title: string;
   category: string;
+  primaryCategory?: string;
+  secondaryCategories?: string[];
   categories?: string[];
   author?: string;
   tags?: string[];
   excerpt?: string;
   content?: string;
-  coverImage?: string;
+  coverImage?: ArticleCoverValue;
+  readTimeMinutes?: number;
   seoTitle?: string;
   seoDescription?: string;
   publishedAt?: Date | string;
@@ -50,7 +55,21 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   await io();
   const { slug } = await params;
   const db = await getDb();
-  const article = await db.collection<ArticlePageRecord>("articles").findOne({ slug, status: "published" });
+  const article = await db.collection<ArticlePageRecord>("articles").findOne(
+    { slug, status: "published" },
+    {
+      projection: {
+        slug: 1,
+        title: 1,
+        seoTitle: 1,
+        seoDescription: 1,
+        excerpt: 1,
+        author: 1,
+        publishedAt: 1,
+        createdAt: 1,
+      },
+    },
+  );
   if (!article) {
     return {
       title: "Article not found",
@@ -173,7 +192,8 @@ async function ArticleContent({ params }: { params: Promise<{ slug: string }> })
     title: 1,
     slug: 1,
     category: 1,
-    categories: 1,
+    primaryCategory: 1,
+    secondaryCategories: 1,
     author: 1,
     excerpt: 1,
     coverImage: 1,
@@ -186,8 +206,9 @@ async function ArticleContent({ params }: { params: Promise<{ slug: string }> })
         status: "published",
         _id: { $ne: article._id },
         $or: [
+          { primaryCategory: { $in: articleCategories } },
+          { secondaryCategories: { $in: articleCategories } },
           { category: { $in: articleCategories } },
-          { categories: { $in: articleCategories } },
         ],
       },
       { projection: storyProjection },
@@ -209,16 +230,17 @@ async function ArticleContent({ params }: { params: Promise<{ slug: string }> })
   const richDocument = parseArticleRichDocument(content);
   const plainContent = richDocument ? getArticleContentText(content) : content;
   const paragraphs = richDocument ? [] : plainContent ? plainContent.split(/\r?\n\s*\r?\n/) : [];
-  const wordCount = plainContent.split(/\s+/).filter(Boolean).length;
-  const readTime = Math.max(1, Math.ceil(wordCount / 220));
+  const readTime = article.readTimeMinutes || calculateArticleReadTime(content);
   const siteUrl = getSiteUrl();
   const articleUrl = new URL(`/article/${encodeURIComponent(article.slug)}`, siteUrl).toString();
+  const coverImageUrl = getOptimizedArticleImageUrl(article.coverImage, 1600);
+  const coverImageData = typeof article.coverImage === "object" && article.coverImage ? article.coverImage : null;
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "NewsArticle",
     headline: article.title,
     description: article.seoDescription || article.excerpt || "",
-    image: article.coverImage ? [article.coverImage] : undefined,
+    image: coverImageUrl ? [coverImageUrl] : undefined,
     datePublished: publishedAt?.toISOString(),
     author: {
       "@type": "Person",
@@ -289,16 +311,24 @@ async function ArticleContent({ params }: { params: Promise<{ slug: string }> })
           </div>
         </header>
 
-        {article.coverImage && (
-          <figure className="relative mx-auto mt-9 aspect-[16/9] max-h-[560px] w-full max-w-5xl overflow-hidden bg-slate-100 dark:bg-slate-900 sm:mt-12">
-            <Image
-              src={article.coverImage}
-              alt={article.title}
-              fill
-              sizes="(max-width: 640px) 100vw, (max-width: 1080px) 90vw, 960px"
-              unoptimized
-              className="object-contain"
-            />
+        {coverImageUrl && (
+          <figure className="mx-auto mt-9 w-full max-w-5xl sm:mt-12">
+            <div className="relative aspect-[16/9] max-h-[560px] overflow-hidden bg-slate-100 dark:bg-slate-900">
+              <Image
+                src={coverImageUrl}
+                alt={getArticleCoverImageAlt(article.coverImage, article.title)}
+                fill
+                sizes="(max-width: 640px) 100vw, (max-width: 1080px) 90vw, 960px"
+                unoptimized
+                className="object-contain"
+              />
+            </div>
+            {(coverImageData?.caption || coverImageData?.credit) && (
+              <figcaption className="mt-2 flex flex-wrap justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                {coverImageData.caption && <span>{coverImageData.caption}</span>}
+                {coverImageData.credit && <span>{coverImageData.credit}</span>}
+              </figcaption>
+            )}
           </figure>
         )}
 

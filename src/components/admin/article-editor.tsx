@@ -6,6 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { EDUCATION_PROGRAMS, findEducationProgram, isEducationProgramTag } from "@/lib/education-programs";
 import { getArticleContentText } from "@/lib/article-rich-content";
+import { getArticleCoverImageAlt, getArticleCoverImageUrl, getOptimizedArticleImageUrl, type ArticleCoverValue } from "@/lib/article-cover";
 import RichArticleEditor from "@/components/admin/rich-article-editor";
 import {
   ArrowLeft,
@@ -24,8 +25,13 @@ type Article = {
   excerpt: string;
   content: string;
   category: string;
+  primaryCategory?: string;
+  secondaryCategories?: string[];
   categories?: string[];
-  coverImage: string;
+  coverImage: ArticleCoverValue;
+  coverImageAlt?: string;
+  coverImageCaption?: string;
+  coverImageCredit?: string;
   author: string;
   tags: string[];
   status: "draft" | "published";
@@ -34,7 +40,7 @@ type Article = {
   seoDescription: string;
 };
 
-type ArticleForm = Omit<Article, "categories"> & { categories: string[] };
+type ArticleForm = Omit<Article, "categories" | "coverImage"> & { categories: string[]; coverImage: string; coverImageAlt: string; coverImageCaption: string; coverImageCredit: string };
 
 const empty: ArticleForm = {
   title: "",
@@ -44,6 +50,9 @@ const empty: ArticleForm = {
   category: "Latest News",
   categories: ["Latest News"],
   coverImage: "",
+  coverImageAlt: "",
+  coverImageCaption: "",
+  coverImageCredit: "",
   author: "ONEXNEWS Desk",
   tags: [],
   status: "draft",
@@ -59,7 +68,7 @@ const categories = [
   "Real State",
   "Events",
   "Assets",
-  "photo-gallery",
+  "Photo & Gallery",
   "Corporate News",
   "CSR Activity",
 ];
@@ -73,11 +82,24 @@ function slugify(value: string) {
 
 export default function ArticleEditor({ initial }: { initial?: Article }) {
   const router = useRouter();
-  const initialCategories = initial?.categories?.length ? initial.categories : [initial?.category || empty.category];
+  const initialPrimaryCategory = initial?.primaryCategory || initial?.category || empty.category;
+  const legacySecondaryCategories = (initial?.categories || [])
+    .filter((category) => typeof category === "string" && category.toLowerCase() !== initialPrimaryCategory.toLowerCase())
+    .slice(0, 2);
+  const initialCategories = initial
+    ? [
+        initialPrimaryCategory,
+        ...(initial.secondaryCategories || (initial.primaryCategory ? [] : legacySecondaryCategories)),
+      ].slice(0, 3)
+    : [empty.category];
   const [form, setForm] = useState<ArticleForm>(() => ({
     ...empty,
     ...initial,
+    coverImage: getArticleCoverImageUrl(initial?.coverImage),
+    coverImageAlt: initial ? getArticleCoverImageAlt(initial.coverImage, initial.coverImageAlt) : "",
     category: initialCategories[0],
+    primaryCategory: initialCategories[0],
+    secondaryCategories: initialCategories.slice(1),
     categories: initialCategories,
   }));
   const [educationProgram, setEducationProgram] = useState(() =>
@@ -99,6 +121,11 @@ export default function ArticleEditor({ initial }: { initial?: Article }) {
   }
 
   function updateCategorySelection(category: string, selected: boolean) {
+    if (selected && category !== "Latest News" && form.categories.length >= 3) {
+      setError("Choose one primary category and up to two secondary categories.");
+      return;
+    }
+    setError("");
     setForm((current) => {
       const nextCategories = category === "Latest News" && selected
         ? ["Latest News"]
@@ -106,7 +133,13 @@ export default function ArticleEditor({ initial }: { initial?: Article }) {
           ? Array.from(new Set([...current.categories.filter((item) => item !== "Latest News"), category]))
           : current.categories.filter((item) => item !== category);
       if (!nextCategories.length) nextCategories.push("Latest News");
-      return { ...current, category: nextCategories[0], categories: nextCategories };
+      return {
+        ...current,
+        category: nextCategories[0],
+        primaryCategory: nextCategories[0],
+        secondaryCategories: nextCategories.slice(1),
+        categories: nextCategories,
+      };
     });
 
     if (category === "Education") {
@@ -159,6 +192,12 @@ export default function ArticleEditor({ initial }: { initial?: Article }) {
     event.preventDefault();
     setError("");
     setSuccess("");
+    const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+    const status = submitter?.value === "published"
+      ? "published"
+      : submitter?.value === "draft"
+        ? "draft"
+        : form.status;
     if (contentEditorInvalid) {
       setError("Fix the article content issue before saving.");
       return;
@@ -167,18 +206,36 @@ export default function ArticleEditor({ initial }: { initial?: Article }) {
       setError("Article content must include at least 30 characters.");
       return;
     }
-    setBusy(true);
-
-    const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
-    const status = submitter?.value === "published"
-      ? "published"
-      : submitter?.value === "draft"
-        ? "draft"
-        : form.status;
+    if (status !== "draft") {
+      if (form.title.trim().length < 12) {
+        setError("Published headlines must be at least 12 characters.");
+        return;
+      }
+      if (getArticleContentText(form.content).trim().length < 200) {
+        setError("Published stories must contain at least 200 characters.");
+        return;
+      }
+      if (!form.coverImage || form.coverImageAlt.trim().length < 5) {
+        setError("Add a cover image and meaningful alt text before publishing.");
+        return;
+      }
+    }
     const articleTags = tags.split(",").map((tag) => tag.trim()).filter(Boolean)
       .filter((tag) => !(form.categories.includes("Education") && isEducationProgramTag(tag)));
     if (form.categories.includes("Education") && educationProgram) articleTags.push(educationProgram);
-    const payload = { ...form, status, tags: articleTags };
+    if (articleTags.length > 8) {
+      setError("Choose no more than 8 tags.");
+      return;
+    }
+    setBusy(true);
+
+    const payload = {
+      ...form,
+      status,
+      tags: articleTags,
+      primaryCategory: form.categories[0],
+      secondaryCategories: form.categories.slice(1, 3),
+    };
 
     try {
       const url = form._id ? `/api/admin/articles/${form._id}` : "/api/admin/articles";
@@ -248,8 +305,8 @@ export default function ArticleEditor({ initial }: { initial?: Article }) {
               Article headline
               <input
                 required
-                minLength={5}
-                maxLength={160}
+                minLength={1}
+                maxLength={120}
                 value={form.title}
                 onChange={(event) => {
                   const title = event.target.value;
@@ -270,12 +327,12 @@ export default function ArticleEditor({ initial }: { initial?: Article }) {
               <textarea
                 value={form.excerpt}
                 onChange={(event) => update("excerpt", event.target.value)}
-                maxLength={320}
+                maxLength={200}
                 rows={3}
                 placeholder="A short introduction for article cards and search results..."
                 className={textAreaClass}
               />
-              <span className="mt-1 block text-right text-[10px] font-normal text-[#8993a0]">{form.excerpt.length}/320</span>
+              <span className="mt-1 block text-right text-[10px] font-normal text-[#8993a0]">{form.excerpt.length}/200 · Leave blank to generate from the story</span>
             </label>
 
             <div className="mt-5 block text-xs font-bold text-[#344054]">
@@ -287,7 +344,7 @@ export default function ArticleEditor({ initial }: { initial?: Article }) {
                 onValidationChange={setContentEditorInvalid}
               />
               <span className="mt-2 block text-[10px] font-normal text-[#8993a0]">
-                {getArticleContentText(form.content).trim().length} characters · Minimum 30 characters.
+                {getArticleContentText(form.content).trim().length} characters · 200 required to publish.
               </span>
             </div>
           </section>
@@ -316,7 +373,7 @@ export default function ArticleEditor({ initial }: { initial?: Article }) {
             </div>
             <fieldset>
               <legend className="text-xs font-bold text-[#344054]">Categories</legend>
-              <p className="mt-1 text-[10px] font-normal text-[#8993a0]">New stories start in Latest News. Select a topic to move a story there; you can choose multiple topics.</p>
+              <p className="mt-1 text-[10px] font-normal text-[#8993a0]">New stories start in Latest News. Choose one primary category and up to two secondary categories.</p>
               <div className="mt-2 grid grid-cols-2 gap-2">
                 {categories.map((category) => {
                   const checked = form.categories.includes(category);
@@ -354,7 +411,7 @@ export default function ArticleEditor({ initial }: { initial?: Article }) {
             <label className="mt-4 block text-xs font-bold text-[#344054]">
               Tags
               <input value={tags} onChange={(event) => setTags(event.target.value)} className={inputClass} placeholder="AI, Real State, innovation" />
-              <span className="mt-1 block text-[10px] font-normal text-[#8993a0]">Separate tags with commas.</span>
+              <span className="mt-1 block text-[10px] font-normal text-[#8993a0]">Separate tags with commas; up to 8 tags are saved.</span>
             </label>
             <label className="mt-5 flex items-center gap-3 border-t border-[#edf0f3] pt-4 text-xs font-semibold text-[#344054]">
               <input type="checkbox" checked={form.featured} onChange={(event) => update("featured", event.target.checked)} className="h-4 w-4 accent-[#09234b]" />
@@ -377,7 +434,7 @@ export default function ArticleEditor({ initial }: { initial?: Article }) {
 
             {form.coverImage ? (
               <div className="relative mt-4 aspect-[16/9] overflow-hidden bg-[#f1f3f6]">
-                <Image src={form.coverImage} alt="Article cover preview" fill unoptimized className="object-contain" />
+                <Image src={getOptimizedArticleImageUrl(form.coverImage, 800)} alt="Article cover preview" fill unoptimized className="object-contain" />
                 <button
                   type="button"
                   onClick={() => update("coverImage", "")}
@@ -391,8 +448,8 @@ export default function ArticleEditor({ initial }: { initial?: Article }) {
               <label className="mt-4 flex aspect-[16/9] cursor-pointer flex-col items-center justify-center border border-dashed border-[#cbd3dc] bg-[#f7f8fa] text-center transition hover:border-[#536b8a]">
                 <UploadCloud size={25} className="text-[#536b8a]" />
                 <span className="mt-2 text-xs font-bold text-[#344054]">Upload cover photo</span>
-                <span className="mt-1 text-[10px] text-[#8993a0]">Recommended: 1600 × 900 px (16:9) · JPG, PNG or WebP · max 8 MB</span>
-                <input type="file" accept="image/*" className="sr-only" disabled={uploading} onChange={(event) => uploadCover(event.target.files?.[0])} />
+                <span className="mt-1 text-[10px] text-[#8993a0]">Hero fit: 2400 × 945 px (2.54:1) · JPG, PNG or WebP · max 8 MB</span>
+                <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" className="sr-only" disabled={uploading} onChange={(event) => uploadCover(event.target.files?.[0])} />
               </label>
             )}
 
@@ -400,6 +457,18 @@ export default function ArticleEditor({ initial }: { initial?: Article }) {
             <label className="mt-4 block text-xs font-bold text-[#344054]">
               Or paste image URL
               <input value={form.coverImage} onChange={(event) => update("coverImage", event.target.value)} className={inputClass} placeholder="https://..." />
+            </label>
+            <label className="mt-4 block text-xs font-bold text-[#344054]">
+              Image alt text
+              <input value={form.coverImageAlt} onChange={(event) => update("coverImageAlt", event.target.value)} maxLength={300} className={inputClass} placeholder="Describe the important visual details" />
+            </label>
+            <label className="mt-4 block text-xs font-bold text-[#344054]">
+              Image caption
+              <input value={form.coverImageCaption} onChange={(event) => update("coverImageCaption", event.target.value)} maxLength={240} className={inputClass} placeholder="Optional caption" />
+            </label>
+            <label className="mt-4 block text-xs font-bold text-[#344054]">
+              Image credit
+              <input value={form.coverImageCredit} onChange={(event) => update("coverImageCredit", event.target.value)} maxLength={120} className={inputClass} placeholder="Optional photographer or source" />
             </label>
           </section>
 

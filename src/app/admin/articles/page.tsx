@@ -6,17 +6,21 @@ import { useEffect, useMemo, useState } from "react";
 import { Eye, FileText, Plus, Search, Trash2 } from "lucide-react";
 import { findEducationProgram } from "@/lib/education-programs";
 import { getArticleCategories } from "@/lib/article-categories";
+import { getOptimizedArticleImageUrl } from "@/lib/article-cover";
+import type { ArticleCoverValue } from "@/lib/article-cover";
 
 type Article = {
   _id: string;
   title: string;
   status: "draft" | "published";
   category: string;
+  primaryCategory?: string;
+  secondaryCategories?: string[];
   categories?: string[];
   tags?: string[];
   views: number;
   updatedAt: string;
-  coverImage: string;
+  coverImage: ArticleCoverValue;
 };
 
 export default function ArticlesPage() {
@@ -138,11 +142,12 @@ export default function ArticlesPage() {
             {shown.map((article) => {
               const categories = getArticleCategories(article);
               const educationProgram = categories.includes("Education") ? findEducationProgram(article.tags) : undefined;
+              const coverImageUrl = getOptimizedArticleImageUrl(article.coverImage, 200);
               return (
                 <div key={article._id} className="grid gap-3 px-4 py-4 sm:px-5 md:grid-cols-[minmax(0,1fr)_150px_120px_100px] md:items-center md:gap-4">
                 <div className="flex min-w-0 items-center gap-3">
-                  {article.coverImage ? (
-                    <Image src={article.coverImage} alt="" width={72} height={48} unoptimized className="h-12 w-[72px] shrink-0 object-cover" />
+                  {coverImageUrl ? (
+                    <Image src={coverImageUrl} alt="" width={72} height={48} unoptimized className="h-12 w-[72px] shrink-0 object-cover" />
                   ) : (
                     <div className="grid h-12 w-[72px] shrink-0 place-items-center bg-[#f1f3f6] text-[#7b8795]"><FileText size={17} /></div>
                   )}

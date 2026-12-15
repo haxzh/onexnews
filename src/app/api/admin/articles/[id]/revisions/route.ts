@@ -6,6 +6,7 @@ import { createArticleRevision, ensureArticleRevisionIndexes } from "@/lib/artic
 import { getDb } from "@/lib/db";
 import { invalidateNewsroomCache } from "@/lib/redis-cache";
 import { recordAdminActivity } from "@/lib/admin-activity";
+import { isSameOrigin } from "@/lib/request-origin";
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -41,6 +42,7 @@ export async function GET(_request: NextRequest, context: Context) {
 const restoreSchema = z.object({ revisionId: z.string().refine(ObjectId.isValid, "Invalid revision id.") }).strict();
 
 export async function POST(request: NextRequest, context: Context) {
+  if (!isSameOrigin(request)) return NextResponse.json({ error: "Revision requests must come from this site." }, { status: 403 });
   if (!await isAdminRequest()) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { id } = await context.params;
   if (!ObjectId.isValid(id)) return NextResponse.json({ error: "Invalid article id." }, { status: 400 });

@@ -1,16 +1,18 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 import type { ArticleRichBlock, ArticleRichDocument, ArticleRichInline } from "@/lib/article-rich-content";
+import { getOptimizedArticleImageUrl } from "@/lib/article-cover";
 
 function renderInline(inline: ArticleRichInline, key: number): ReactNode {
   if (inline.type === "image") {
     return (
       <Image
         key={key}
-        src={inline.src}
+        src={getOptimizedArticleImageUrl(inline.src, 1000)}
         alt={inline.alt}
         width={1200}
         height={800}
+        sizes="(max-width: 700px) 100vw, 700px"
         unoptimized
         className="my-5 h-auto max-w-full"
       />

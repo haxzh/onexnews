@@ -4,6 +4,9 @@ import { isAdminRequest } from "@/lib/admin-auth";
 import { articleInput } from "@/lib/article-schema";
 import { invalidateNewsroomCache } from "@/lib/redis-cache";
 import { recordAdminActivity } from "@/lib/admin-activity";
+import { findRecentArticleTitleDuplicate } from "@/lib/article-duplicates";
+import { calculateArticleReadTime } from "@/lib/article-excerpt";
+import { isSameOrigin } from "@/lib/request-origin";
 
 // export const runtime = "nodejs";
 
@@ -14,8 +17,27 @@ export async function GET() {
 
   try {
     const db = await getDb();
-    const articles = await db.collection("articles").find({}).sort({ updatedAt: -1 }).limit(200).toArray();
-    return NextResponse.json({ articles: articles.map((article) => ({ ...article, _id: article._id.toString() })) });
+    const articles = await db.collection("articles").find({}, {
+      projection: {
+        title: 1,
+        slug: 1,
+        status: 1,
+        category: 1,
+        primaryCategory: 1,
+        secondaryCategories: 1,
+        categories: 1,
+        tags: 1,
+        author: 1,
+        views: 1,
+        updatedAt: 1,
+        coverImage: 1,
+        featured: 1,
+      },
+    }).sort({ updatedAt: -1 }).limit(200).toArray();
+    return NextResponse.json(
+      { articles: articles.map((article) => ({ ...article, _id: article._id.toString() })) },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch (error) {
     console.error("Admin article listing failed:", error);
     return NextResponse.json(
@@ -26,6 +48,9 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  if (!isSameOrigin(request)) {
+    return NextResponse.json({ error: "Article requests must come from this site." }, { status: 403, headers: { "Cache-Control": "no-store" } });
+  }
   if (!await isAdminRequest()) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -57,10 +82,14 @@ export async function POST(request: NextRequest) {
     if (duplicate) {
       return NextResponse.json({ error: "This slug is already in use." }, { status: 409 });
     }
+    if (parsed.data.status !== "draft" && await findRecentArticleTitleDuplicate(collection, parsed.data.title)) {
+      return NextResponse.json({ error: "A story with this headline was published or scheduled within the last 24 hours." }, { status: 409 });
+    }
 
     const now = new Date();
     const result = await collection.insertOne({
       ...parsed.data,
+      readTimeMinutes: calculateArticleReadTime(parsed.data.content),
       author: parsed.data.author === "ONEXNEWS Desk" && typeof settings?.defaultAuthor === "string"
         ? settings.defaultAuthor
         : parsed.data.author,

@@ -7,6 +7,7 @@ import { getDb } from "@/lib/db";
 import { invalidateNewsroomCache } from "@/lib/redis-cache";
 import { ensureScheduledArticleIndex } from "@/lib/scheduled-articles";
 import { recordAdminActivity } from "@/lib/admin-activity";
+import { isSameOrigin } from "@/lib/request-origin";
 
 type Context = { params: Promise<{ id: string }> };
 const scheduleSchema = z.object({
@@ -14,6 +15,7 @@ const scheduleSchema = z.object({
 }).strict();
 
 export async function PATCH(request: NextRequest, context: Context) {
+  if (!isSameOrigin(request)) return NextResponse.json({ error: "Schedule requests must come from this site." }, { status: 403 });
   if (!await isAdminRequest()) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { id } = await context.params;
   if (!ObjectId.isValid(id)) return NextResponse.json({ error: "Invalid article id." }, { status: 400 });
@@ -59,7 +61,8 @@ export async function PATCH(request: NextRequest, context: Context) {
   }
 }
 
-export async function DELETE(_request: NextRequest, context: Context) {
+export async function DELETE(request: NextRequest, context: Context) {
+  if (!isSameOrigin(request)) return NextResponse.json({ error: "Schedule requests must come from this site." }, { status: 403 });
   if (!await isAdminRequest()) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { id } = await context.params;
   if (!ObjectId.isValid(id)) return NextResponse.json({ error: "Invalid article id." }, { status: 400 });

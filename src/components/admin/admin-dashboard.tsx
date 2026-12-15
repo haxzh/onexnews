@@ -20,6 +20,8 @@ type Article = {
   status: "draft" | "published";
   views: number;
   category: string;
+  primaryCategory?: string;
+  secondaryCategories?: string[];
   categories?: string[];
   tags?: string[];
   updatedAt: string;

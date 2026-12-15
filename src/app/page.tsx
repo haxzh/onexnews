@@ -19,6 +19,8 @@ import type { ObjectId } from "mongodb";
 import { getDb } from "@/lib/db";
 import { withRedisCache } from "@/lib/redis-cache";
 import { articleHasCategory } from "@/lib/article-categories";
+import { getArticleCoverImageAlt, getArticleCoverImageUrl, getOptimizedArticleImageUrl } from "@/lib/article-cover";
+import { calculateArticleReadTime } from "@/lib/article-excerpt";
 import type { ArticleSummary } from "@/types/article";
 import SiteHeader from "@/components/Navbar/page";
 import SiteFooter from "@/components/layout/site-footer";
@@ -51,6 +53,22 @@ type HomepageData = {
   newsletterSettings: NewsletterSettings;
 };
 
+const homepageArticleProjection = {
+  _id: 1,
+  slug: 1,
+  title: 1,
+  category: 1,
+  primaryCategory: 1,
+  secondaryCategories: 1,
+  author: 1,
+  excerpt: 1,
+  coverImage: 1,
+  featured: 1,
+  publishedAt: 1,
+  createdAt: 1,
+  readTimeMinutes: 1,
+};
+
 async function getHomepageData(): Promise<HomepageData> {
   return withRedisCache("pressbox:home:published:v2", 60, async () => {
     const db = await getDb();
@@ -59,7 +77,10 @@ async function getHomepageData(): Promise<HomepageData> {
     from.setUTCDate(from.getUTCDate() - 6);
     const fromDate = from.toISOString().slice(0, 10);
     const [articles, dailyViews, homepageSettings, newsletterSettings] = await Promise.all([
-      articlesCollection.find({ status: "published" })
+      articlesCollection.find(
+        { status: "published" },
+        { projection: homepageArticleProjection },
+      )
         .sort({ featured: -1, publishedAt: -1, createdAt: -1 })
         .limit(100)
         .toArray(),
@@ -73,23 +94,47 @@ async function getHomepageData(): Promise<HomepageData> {
       db.collection<NewsletterSettings>("siteSettings").findOne({ _id: "newsroom" }),
     ]);
 
-    if (!dailyViews.length) {
-      return {
-        articles,
-        trending: [],
-        homepageSettings: homepageSettings || { _id: "homepage" },
-        newsletterSettings: newsletterSettings || { _id: "newsroom" },
-      };
-    }
-    const trendingArticles = await articlesCollection.find({
-      status: "published",
-      _id: { $in: dailyViews.map(({ _id }) => _id) },
-    }).toArray();
+    const trendingArticles = dailyViews.length
+      ? await articlesCollection.find(
+          {
+            status: "published",
+            _id: { $in: dailyViews.map(({ _id }) => _id) },
+          },
+          { projection: homepageArticleProjection },
+        ).toArray()
+      : [];
     const articlesById = new Map(trendingArticles.map((article) => [article._id.toString(), article]));
     const trending = dailyViews.flatMap(({ _id, views }) => {
       const article = articlesById.get(_id.toString());
       return article ? [{ article, views }] : [];
     });
+
+    const articleById = new Map(articles.map((article) => [article._id.toString(), article]));
+    const selectedHeroArticles = (homepageSettings?.featuredArticleIds || [])
+      .map((id) => articleById.get(id))
+      .filter((article): article is ArticleSummary => article !== undefined);
+    const heroArticles = (selectedHeroArticles.length
+      ? selectedHeroArticles
+      : articles.filter((article) => article.featured).length
+        ? articles.filter((article) => article.featured)
+        : articles).slice(0, 7);
+    const missingReadTimeIds = heroArticles
+      .filter((article) => !article.readTimeMinutes)
+      .map((article) => article._id);
+    if (missingReadTimeIds.length) {
+      const legacyContent = await articlesCollection.find(
+        { _id: { $in: missingReadTimeIds } },
+        { projection: { _id: 1, content: 1 } },
+      ).toArray();
+      const readTimeById = new Map(legacyContent.map((article) => [
+        article._id.toString(),
+        calculateArticleReadTime(article.content || ""),
+      ]));
+      for (const article of heroArticles) {
+        const readTimeMinutes = readTimeById.get(article._id.toString());
+        if (readTimeMinutes) article.readTimeMinutes = readTimeMinutes;
+      }
+    }
 
     return {
       articles,
@@ -145,9 +190,9 @@ async function HomeContent() {
     title: article.title,
     category: article.category,
     author: article.author,
-    readTimeMinutes: Math.max(1, Math.ceil((article.content?.trim().split(/\s+/).filter(Boolean).length || 0) / 220)),
+    readTimeMinutes: article.readTimeMinutes || calculateArticleReadTime(article.content || ""),
     excerpt: article.excerpt,
-    coverImage: article.coverImage,
+    coverImage: getArticleCoverImageUrl(article.coverImage),
     publishedAt: article.publishedAt instanceof Date ? article.publishedAt.toISOString() : article.publishedAt,
     createdAt: article.createdAt instanceof Date ? article.createdAt.toISOString() : article.createdAt,
   }));
@@ -322,7 +367,7 @@ function TrendingSection({ stories }: { stories: TrendingStory[] }) {
 }
 
 function PhotoGallerySection({ articles }: { articles: ArticleSummary[] }) {
-  const photos = articles.filter((article) => articleHasCategory(article, "Photo & Gallery") && article.coverImage).slice(0, 6);
+  const photos = articles.filter((article) => articleHasCategory(article, "Photo & Gallery") && getArticleCoverImageUrl(article.coverImage)).slice(0, 6);
   if (!photos.length) return null;
 
   return (
@@ -330,7 +375,7 @@ function PhotoGallerySection({ articles }: { articles: ArticleSummary[] }) {
       <SectionHeading eyebrow="In pictures" title="Photo & Gallery" href="/photo-gallery" />
       <div className="grid auto-rows-[140px] grid-cols-2 gap-3 sm:auto-rows-[180px] sm:grid-cols-3 lg:grid-cols-4">
         {photos.map((article, index) => {
-          const coverImage = article.coverImage;
+          const coverImage = getOptimizedArticleImageUrl(article.coverImage, index === 0 ? 1600 : 800);
           if (!coverImage) return null;
 
           return (
@@ -341,7 +386,7 @@ function PhotoGallerySection({ articles }: { articles: ArticleSummary[] }) {
             >
               <Image
                 src={coverImage}
-                alt={article.title}
+                alt={getArticleCoverImageAlt(article.coverImage, article.title)}
                 fill
                 sizes={index === 0 ? "(max-width: 640px) 100vw, 50vw" : "(max-width: 640px) 50vw, 25vw"}
                 unoptimized

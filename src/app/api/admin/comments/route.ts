@@ -5,6 +5,7 @@ import { isAdminRequest, isAdministratorRequest } from "@/lib/admin-auth";
 import { getDb } from "@/lib/db";
 import { ensureCommentIndexes } from "@/lib/article-comments";
 import { recordAdminActivity } from "@/lib/admin-activity";
+import { isSameOrigin } from "@/lib/request-origin";
 
 type CommentStatus = "pending" | "approved" | "rejected";
 type CommentRecord = {
@@ -72,6 +73,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
+  if (!isSameOrigin(request)) return NextResponse.json({ error: "Moderation requests must come from this site." }, { status: 403 });
   if (!await isAdministratorRequest()) return NextResponse.json({ error: "Administrator access required." }, { status: 403 });
 
   let input: unknown;

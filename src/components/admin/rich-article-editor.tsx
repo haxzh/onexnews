@@ -249,7 +249,7 @@ export default function RichArticleEditor({ content, onChange, onUpload, onValid
         dangerouslySetInnerHTML={initialMarkup}
         className="rich-article-editor min-h-[360px] px-4 py-4 text-sm leading-7 text-[#111820] outline-none sm:px-5"
       />
-      <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={(event) => {
+      <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif" className="sr-only" onChange={(event) => {
         void uploadMedia(event.target.files?.[0], "image");
         event.target.value = "";
       }} />

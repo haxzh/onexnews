@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, Clock3, MoveUpRight, Pause, Play } from "lucide-react";
 import { formatArticleDate } from "@/lib/format-article-date";
+import { getArticleImageSrcSet, getOptimizedArticleImageUrl } from "@/lib/article-cover";
 
 type PressHeroStory = {
   slug: string;
@@ -140,27 +141,33 @@ export default function PressHero({ articles }: { articles: PressHeroStory[] }) 
               <div className="absolute inset-0 -z-10 bg-gradient-to-br from-[#102b4d] via-[#071b38] to-[#06152c]" />
               {article.coverImage && (
                 <>
-                  <Image
-                    src={article.coverImage}
-                    alt=""
-                    fill
-                    loading={index === 0 ? "eager" : "lazy"}
-                    fetchPriority={index === 0 ? "high" : "auto"}
-                    sizes="100vw"
-                    unoptimized
-                    aria-hidden="true"
-                    className="absolute inset-0 z-0 scale-110 object-cover opacity-50 blur-2xl lg:hidden"
-                  />
-                  <Image
-                    src={article.coverImage}
-                    alt=""
-                    fill
-                    loading={index === 0 ? "eager" : "lazy"}
-                    sizes="100vw"
-                    unoptimized
-                    aria-hidden="true"
-                    className="absolute inset-0 z-10 object-contain object-center lg:object-cover"
-                  />
+                  <picture className="absolute inset-0">
+                    <source srcSet={getArticleImageSrcSet(article.coverImage, [640, 960, 1280, 1600, 2400])} sizes="100vw" />
+                    <Image
+                      src={getOptimizedArticleImageUrl(article.coverImage, 1600)}
+                      alt=""
+                      fill
+                      loading={index === 0 ? "eager" : "lazy"}
+                      fetchPriority={index === 0 ? "high" : "auto"}
+                      sizes="100vw"
+                      unoptimized
+                      aria-hidden="true"
+                      className="absolute inset-0 z-0 scale-110 object-cover opacity-50 blur-2xl lg:hidden"
+                    />
+                  </picture>
+                  <picture className="absolute inset-0">
+                    <source srcSet={getArticleImageSrcSet(article.coverImage, [640, 960, 1280, 1600, 2400])} sizes="100vw" />
+                    <Image
+                      src={getOptimizedArticleImageUrl(article.coverImage, 1600)}
+                      alt=""
+                      fill
+                      loading={index === 0 ? "eager" : "lazy"}
+                      sizes="100vw"
+                      unoptimized
+                      aria-hidden="true"
+                      className="absolute inset-0 z-10 object-contain object-center lg:object-cover"
+                    />
+                  </picture>
                 </>
               )}
               <div className="absolute inset-0 z-20 bg-gradient-to-r from-[#06152c]/90 via-[#06152c]/60 to-[#06152c]/15" />

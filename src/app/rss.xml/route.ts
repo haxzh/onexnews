@@ -7,7 +7,8 @@ type FeedArticle = {
   excerpt?: string;
   author?: string;
   category: string;
-  categories?: string[];
+  primaryCategory?: string;
+  secondaryCategories?: string[];
   publishedAt?: Date | string;
   createdAt?: Date | string;
 };
@@ -33,7 +34,19 @@ export async function GET() {
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://onexnews.com";
     const db = await getDb();
     const articles = await db.collection<FeedArticle>("articles")
-      .find({ status: "published" })
+      .find({ status: "published" }, {
+        projection: {
+          slug: 1,
+          title: 1,
+          excerpt: 1,
+          author: 1,
+          category: 1,
+          primaryCategory: 1,
+          secondaryCategories: 1,
+          publishedAt: 1,
+          createdAt: 1,
+        },
+      })
       .sort({ publishedAt: -1, createdAt: -1 })
       .limit(50)
       .toArray();
