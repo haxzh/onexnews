@@ -19,6 +19,7 @@ type ArticlePageRecord = {
   title: string;
   category: string;
   author?: string;
+  tags?: string[];
   excerpt?: string;
   content?: string;
   coverImage?: string;
@@ -190,7 +191,13 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
             </p>
           )}
           <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-600 dark:text-slate-400">
-            <span className="font-semibold text-slate-900 dark:text-slate-100">{article.author || "ONEXNEWS Desk"}</span>
+            {article.author ? (
+              <Link href={`/author/${encodeURIComponent(article.author)}`} className="font-semibold text-slate-900 hover:text-blue-700 dark:text-slate-100 dark:hover:text-blue-300">
+                {article.author}
+              </Link>
+            ) : (
+              <span className="font-semibold text-slate-900 dark:text-slate-100">ONEXNEWS Desk</span>
+            )}
             {publishedLabel && (
               <>
                 <span aria-hidden="true">·</span>
@@ -228,6 +235,15 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
             </p>
           ))}
         </div>
+        {article.tags?.length ? (
+          <nav aria-label="Article topics" className="mx-auto mt-8 flex max-w-[700px] flex-wrap gap-2">
+            {article.tags.map((tag) => (
+              <Link key={tag} href={`/tag/${encodeURIComponent(tag)}`} className="border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-blue-400 hover:text-blue-700 dark:border-slate-700 dark:text-slate-300 dark:hover:text-blue-300">
+                {tag}
+              </Link>
+            ))}
+          </nav>
+        ) : null}
         <ArticleActions slug={article.slug} title={article.title} />
         <ArticleComments slug={article.slug} />
       </article>

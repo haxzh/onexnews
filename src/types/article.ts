@@ -6,6 +6,7 @@ export type ArticleSummary = {
   title: string;
   category: string;
   author?: string;
+  tags?: string[];
   excerpt?: string;
   content?: string;
   coverImage?: string;

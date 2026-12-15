@@ -17,6 +17,7 @@ const footerLinks = [
   ["Contact", "/contact"],
   ["Privacy", "/privacy-policy"],
   ["Terms", "/terms"],
+  ["RSS feed", "/rss.xml"],
 ];
 
 export default function SiteFooter() {

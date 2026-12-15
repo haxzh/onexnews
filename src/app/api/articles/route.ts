@@ -1,27 +1,37 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
+import { getPublicArticles, PublicArticleFilterError } from "@/lib/public-articles";
 export async function GET(request: NextRequest) {
   try {
     const params = request.nextUrl.searchParams;
-    const category = params.get("category");
-    const search = params.get("q");
-    const page = Math.max(1, Number(params.get("page") || 1));
-    const limit = Math.min(24, Math.max(1, Number(params.get("limit") || 12)));
-    const filter: Record<string, unknown> = { status: "published" };
-    if (category) filter.category = { $regex: `^${category}$`, $options: "i" };
-    if (search) {
-      const safe = [...search].map(ch => ".*+?^$()|{}[]\\".includes(ch) ? "\\" + ch : ch).join("");
-      filter.$or = [{ title: { $regex: safe, $options: "i" } }, { excerpt: { $regex: safe, $options: "i" } }];
-    }
+    const requestedPage = Number(params.get("page") || 1);
+    const requestedLimit = Number(params.get("limit") || 12);
+    const sort = params.get("sort") === "popular" ? "popular" : "recent";
+    const filters = {
+      q: params.get("q") || undefined,
+      category: params.get("category") || undefined,
+      author: params.get("author") || undefined,
+      tag: params.get("tag") || undefined,
+      from: params.get("from") || undefined,
+      to: params.get("to") || undefined,
+      page: Number.isSafeInteger(requestedPage) ? requestedPage : 1,
+      limit: Number.isSafeInteger(requestedLimit) ? requestedLimit : 12,
+      sort,
+    } as const;
     const db = await getDb();
-    const collection = db.collection("articles");
-    const [articles, total] = await Promise.all([
-      collection.find(filter).sort({ featured: -1, publishedAt: -1 }).skip((page - 1) * limit).limit(limit).toArray(),
-      collection.countDocuments(filter)
-    ]);
-    return NextResponse.json({ articles: articles.map(a => ({ ...a, _id: a._id.toString() })), total, page, pages: Math.ceil(total / limit) }, { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" } });
+    const result = await getPublicArticles(db, filters);
+    return NextResponse.json(
+      { ...result, articles: result.articles.map((article) => ({ ...article, _id: article._id.toString() })) },
+      { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" } },
+    );
   } catch (error) {
     console.error("Public article listing error:", error);
-    return NextResponse.json({ error: "Unable to load articles." }, { status: 503 });
+    if (error instanceof PublicArticleFilterError) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+    return NextResponse.json(
+      { error: "Unable to load articles." },
+      { status: 503 },
+    );
   }
 }
