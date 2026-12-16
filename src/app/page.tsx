@@ -32,7 +32,7 @@ import WebsiteJsonLd from "@/components/seo/website-json-ld";
 const categories = [
   { name: "Education", href: "/Education", description: "Learning, research and ideas", icon: GraduationCap },
   { name: "Business", href: "/business", description: "Markets, companies and work", icon: BriefcaseBusiness },
-  { name: "Real Estate", href: "/Real State", description: "Property and places", icon: Landmark },
+  { name: "Real Estate", href: "/real-estate", description: "Property and places", icon: Landmark },
   { name: "Events", href: "/Events", description: "People, moments and gatherings", icon: Sparkles },
   { name: "Assets", href: "/Assets", description: "Company resources and announcements", icon: Newspaper },
   { name: "Photo & Gallery", href: "/photo-gallery", description: "Stories told in pictures", icon: Camera },

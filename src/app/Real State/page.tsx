@@ -1,7 +1,7 @@
-import CategoryPage from "@/components/blog/category-page";
+import { permanentRedirect } from "next/navigation";
 
 export const instant = false;
 
-export default function RealStatePage() {
-  return <CategoryPage category="Real State" title="Real State" />;
+export default function LegacyRealStatePage() {
+  permanentRedirect("/real-estate");
 }

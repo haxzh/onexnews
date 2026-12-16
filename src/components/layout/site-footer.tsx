@@ -4,7 +4,7 @@ import { ArrowUpRight, Mail } from "lucide-react";
 const coverageLinks = [
   ["Education", "/Education"],
   ["Business", "/business"],
-  ["Real Estate", "/Real State"],
+  ["Real Estate", "/real-estate"],
   ["Events", "/Events"],
   ["Assets", "/Assets"],
   ["Photo & Gallery", "/photo-gallery"],

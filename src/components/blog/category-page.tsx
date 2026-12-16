@@ -13,12 +13,12 @@ const topics = [
   ["Latest News", "/latest-news"],
   ["Education", "/Education"],
   ["Business", "/business"],
-  ["Real State", "/Real State"],
+  ["Real Estate", "/real-estate"],
   ["Events", "/Events"],
   ["Assets", "/Assets"],
   ["Photo & Gallery", "/photo-gallery"],
   ["Corporate News", "/corporate-news"],
-  ["CSR Activity", "/CSR Activity"],
+  ["CSR Activity", "/csr-activity"],
 
 ];
 

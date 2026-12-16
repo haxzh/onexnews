@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ClipboardEvent as ReactClipboardEvent } from "react";
 import {
   Bold,
   Heading2,
@@ -20,6 +20,7 @@ import {
 import {
   articleContentToEditorHtml,
   articleRichDocumentFromEditorHtml,
+  isAllowedArticleImageUrl,
   isSafeArticleLink,
   normalizeVideoEmbedUrl,
 } from "@/lib/article-rich-content";
@@ -67,13 +68,18 @@ export default function RichArticleEditor({ content, onChange, onUpload, onValid
     const editor = editorRef.current;
     if (!editor) return;
     try {
+      const hasUnstoredImage = Array.from(editor.querySelectorAll("img"))
+        .some((image) => !isAllowedArticleImageUrl(image.src));
+      if (hasUnstoredImage) {
+        throw new Error("This pasted image can't be saved. Remove it and use the image upload button.");
+      }
       const serialized = JSON.stringify(articleRichDocumentFromEditorHtml(editor.innerHTML));
       if (serialized.length > 100000) throw new Error("Article content exceeds the 100,000 character limit.");
       onChange(serialized);
       setError("");
       onValidationChange(false);
     } catch (cause) {
-      setError(cause instanceof Error && cause.message.includes("100,000")
+      setError(cause instanceof Error && (cause.message.includes("100,000") || cause.message.includes("can't be saved"))
         ? cause.message
         : "Article content is too complex. Remove some formatting or media and try again.");
       onValidationChange(true);
@@ -154,7 +160,7 @@ export default function RichArticleEditor({ content, onChange, onUpload, onValid
   }
 
   async function uploadMedia(file: File | undefined, kind: "image" | "video") {
-    if (!file) return;
+    if (!file) return false;
     setUploading(true);
     setError("");
     try {
@@ -174,11 +180,34 @@ export default function RichArticleEditor({ content, onChange, onUpload, onValid
         figure.appendChild(video);
         insertNode(figure, true);
       }
+      return true;
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : `Unable to upload ${kind}.`);
+      return false;
     } finally {
       setUploading(false);
     }
+  }
+
+  function handlePaste(event: ReactClipboardEvent<HTMLDivElement>) {
+    const clipboardFiles = Array.from(event.clipboardData.files);
+    const filesFromItems = Array.from(event.clipboardData.items)
+      .filter((item) => item.kind === "file" && item.type.startsWith("image/"))
+      .map((item) => item.getAsFile())
+      .filter((file): file is File => file !== null);
+    const imageFiles = clipboardFiles.some((file) => file.type.startsWith("image/"))
+      ? clipboardFiles.filter((file) => file.type.startsWith("image/"))
+      : filesFromItems;
+    if (!imageFiles.length) return;
+
+    event.preventDefault();
+    if (imageFiles.length > 1) {
+      setError("Paste one image at a time so it can be uploaded to the newsroom.");
+      return;
+    }
+
+    rememberSelection();
+    void uploadMedia(imageFiles[0], "image");
   }
 
   function insertVideoEmbed() {
@@ -243,6 +272,7 @@ export default function RichArticleEditor({ content, onChange, onUpload, onValid
         aria-multiline="true"
         aria-required="true"
         onInput={syncContent}
+        onPaste={handlePaste}
         onKeyUp={rememberSelection}
         onMouseUp={rememberSelection}
         onBlur={rememberSelection}
@@ -259,7 +289,7 @@ export default function RichArticleEditor({ content, onChange, onUpload, onValid
       }} />
 
       <div className="flex flex-col gap-1 border-t border-[#edf0f3] bg-[#fbfcfd] px-3 py-2 text-[10px] text-[#8993a0] sm:flex-row sm:justify-between">
-        <span>Format text, add images, upload a video, or embed YouTube/Vimeo.</span>
+        <span>Use the image button or paste an image file to upload it for readers.</span>
         <span>Images up to 8 MB · Videos up to 50 MB (MP4, WebM, MOV)</span>
       </div>
       {uploading && <p role="status" className="border-t border-[#edf0f3] px-3 py-2 text-xs text-[#536b8a]">Uploading media…</p>}

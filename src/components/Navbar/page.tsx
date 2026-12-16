@@ -21,7 +21,7 @@ type NavigationSection = {
 const sections: NavigationSection[] = [
   { name: "Latest News", href: "/latest-news" },
   { name: "Education", href: "/Education" },
-  { name: "Real Estate", href: "/Real State" },
+  { name: "Real Estate", href: "/real-estate" },
   { name: "Events", href: "/Events" },
   { name: "Assets", href: "/Assets" },
   { name: "Photo & Gallery", href: "/photo-gallery" },

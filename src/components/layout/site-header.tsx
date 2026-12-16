@@ -6,7 +6,7 @@ import onexLogo from "../../assets/logoonexnews/onex logo.png";
 const sections = [
   ["Latest News", "/news"],
   ["Education", "/Education"],
-  ["Real Estate", "/Real State"],
+  ["Real Estate", "/real-estate"],
   ["Events", "/Events"],
   ["Assets", "/Assets"],
   ["photo-gallery", "/photo-gallery"],

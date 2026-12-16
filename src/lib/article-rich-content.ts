@@ -121,7 +121,7 @@ export function isUploadedVideoUrl(value: string) {
   }
 }
 
-function isAllowedImageUrl(value: string) {
+export function isAllowedArticleImageUrl(value: string) {
   return imageUrlSchema.safeParse(value).success;
 }
 
@@ -224,7 +224,7 @@ export function articleRichDocumentFromEditorHtml(html: string): ArticleRichDocu
     if (tag === "img") {
       const src = node.getAttribute("src") || "";
       const alt = (node.getAttribute("alt") || "").slice(0, 300);
-      return isAllowedImageUrl(src) ? [{ type: "image", src, alt }] : [];
+      return isAllowedArticleImageUrl(src) ? [{ type: "image", src, alt }] : [];
     }
 
     const nextMarks = { ...marks };
