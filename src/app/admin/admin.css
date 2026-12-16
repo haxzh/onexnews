@@ -1,0 +1,135 @@
+:root {
+  --admin-accent: #2563eb;
+  --admin-accent-hover: #1d4ed8;
+  --admin-accent-soft: #eff6ff;
+  --admin-bg: #f4f6f8;
+  --admin-card: #ffffff;
+  --admin-card-subtle: #fafbfc;
+  --admin-border: #e2e8f0;
+  --admin-border-strong: #cbd5e1;
+  --admin-text: #172033;
+  --admin-text-muted: #64748b;
+  --admin-text-faint: #94a3b8;
+  --admin-danger: #dc2626;
+  --admin-success: #16833f;
+  --admin-warning: #a16207;
+  --admin-radius: 12px;
+  --admin-shadow: 0 1px 2px rgb(15 23 42 / 4%), 0 8px 24px rgb(15 23 42 / 5%);
+  --admin-shadow-lg: 0 20px 50px rgb(15 23 42 / 14%);
+}
+
+html[data-admin-theme="dark"] {
+  --admin-accent: #60a5fa;
+  --admin-accent-hover: #93c5fd;
+  --admin-accent-soft: #17243a;
+  --admin-bg: #0f1724;
+  --admin-card: #17202f;
+  --admin-card-subtle: #111827;
+  --admin-border: #293449;
+  --admin-border-strong: #3a475e;
+  --admin-text: #edf2f8;
+  --admin-text-muted: #aab6c8;
+  --admin-text-faint: #7f8da3;
+  --admin-danger: #f87171;
+  --admin-success: #4ade80;
+  --admin-warning: #facc15;
+  --admin-shadow: 0 1px 2px rgb(0 0 0 / 20%), 0 12px 30px rgb(0 0 0 / 16%);
+  --admin-shadow-lg: 0 24px 56px rgb(0 0 0 / 32%);
+}
+
+.admin-theme {
+  min-height: 100vh;
+  background: var(--admin-bg);
+  color: var(--admin-text);
+  font-family: var(--font-inter), Arial, Helvetica, sans-serif;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+.admin-theme * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--admin-border-strong) transparent;
+}
+
+.admin-theme :focus-visible {
+  outline: 2px solid var(--admin-accent);
+  outline-offset: 2px;
+}
+
+.admin-card {
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius);
+  background: var(--admin-card);
+  box-shadow: var(--admin-shadow);
+}
+
+.admin-card-subtle {
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius);
+  background: var(--admin-card-subtle);
+}
+
+.admin-control {
+  min-height: 40px;
+  width: 100%;
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+  background: var(--admin-card);
+  color: var(--admin-text);
+  padding: 8px 12px;
+  font-size: 14px;
+  line-height: 20px;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background 150ms ease;
+}
+
+.admin-control::placeholder {
+  color: var(--admin-text-faint);
+}
+
+.admin-control:hover {
+  border-color: var(--admin-border-strong);
+}
+
+.admin-control:focus {
+  border-color: var(--admin-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--admin-accent) 14%, transparent);
+  outline: none;
+}
+
+.admin-control:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+textarea.admin-control {
+  min-height: 96px;
+  resize: vertical;
+}
+
+.admin-skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--admin-border);
+  border-radius: 8px;
+}
+
+.admin-skeleton::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 55%), transparent);
+  animation: admin-skeleton-shimmer 1.25s infinite;
+}
+
+@keyframes admin-skeleton-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-skeleton::after {
+    animation: none;
+  }
+}

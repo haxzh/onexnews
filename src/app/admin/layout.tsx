@@ -3,6 +3,7 @@
 import { ReactNode, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
+import "./admin.css";
 import {
   ArrowUpRight,
   BarChart3,
@@ -73,6 +74,30 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
+    const savedTheme = window.localStorage.getItem("onexnews-admin-theme");
+    const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
+    const applyTheme = (theme: "light" | "dark") => {
+      document.documentElement.dataset.adminTheme = theme;
+      document.documentElement.classList.toggle("dark", theme === "dark");
+    };
+
+    if (savedTheme === "light" || savedTheme === "dark") {
+      applyTheme(savedTheme);
+    } else {
+      applyTheme(systemTheme.matches ? "dark" : "light");
+    }
+
+    const syncSystemTheme = (event: MediaQueryListEvent) => {
+      const saved = window.localStorage.getItem("onexnews-admin-theme");
+      if (saved !== "light" && saved !== "dark") {
+        applyTheme(event.matches ? "dark" : "light");
+      }
+    };
+    systemTheme.addEventListener("change", syncSystemTheme);
+    return () => systemTheme.removeEventListener("change", syncSystemTheme);
+  }, []);
+
+  useEffect(() => {
     if (login) return;
 
     let active = true;
@@ -113,11 +138,11 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     router.refresh();
   }
 
-  if (login) return <>{children}</>;
+  if (login) return <div className="admin-theme">{children}</div>;
 
   if (!ready) {
     return (
-      <div className="grid min-h-screen place-items-center bg-gradient-to-br from-[#f3f5f8] via-white to-[#e8eef7]">
+      <div className="admin-theme grid min-h-screen place-items-center bg-[var(--admin-bg)]">
         <div className="flex flex-col items-center gap-5 rounded-3xl border border-[#e1e5ea] bg-white/80 px-10 py-9 shadow-[0_24px_60px_-24px_rgba(8,27,53,.35)] backdrop-blur">
           <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-[#0b2a52] to-[#1d4ed8] text-xl font-black text-white shadow-lg">
             X
@@ -147,7 +172,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   }).format(new Date());
 
   return (
-    <div className="min-h-screen bg-[#f3f5f8] text-[#111820] lg:flex">
+    <div className="admin-theme min-h-screen lg:flex">
       {/* ── Sidebar ─────────────────────────────────────────────────── */}
       <aside
         className={`fixed inset-y-0 left-0 z-40 flex w-[272px] flex-col overflow-hidden bg-gradient-to-b from-[#061428] via-[#081b35] to-[#0b2a52] text-white shadow-2xl transition-transform duration-300 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
