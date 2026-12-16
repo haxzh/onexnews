@@ -121,24 +121,33 @@ export default function ArticleEditor({ initial }: { initial?: Article }) {
   }
 
   function updateCategorySelection(category: string, selected: boolean) {
-    if (selected && category !== "Latest News" && form.categories.length >= 3) {
+    if (selected && form.categories.length >= 3) {
       setError("Choose one primary category and up to two secondary categories.");
       return;
     }
     setError("");
     setForm((current) => {
-      const nextCategories = category === "Latest News" && selected
-        ? ["Latest News"]
-        : selected
-          ? Array.from(new Set([...current.categories.filter((item) => item !== "Latest News"), category]))
-          : current.categories.filter((item) => item !== category);
+      const nextCategories = selected
+        ? Array.from(new Set([...current.categories, category]))
+        : current.categories.filter((item) => item !== category);
       if (!nextCategories.length) nextCategories.push("Latest News");
+      if (nextCategories.length > 3) {
+        return current;
+      }
+      let primaryCategory = current.category || current.primaryCategory || "Latest News";
+      if (!nextCategories.includes(primaryCategory)) {
+        primaryCategory = nextCategories[0];
+      }
+      const orderedCategories = [
+        primaryCategory,
+        ...nextCategories.filter((item) => item !== primaryCategory),
+      ];
       return {
         ...current,
-        category: nextCategories[0],
-        primaryCategory: nextCategories[0],
-        secondaryCategories: nextCategories.slice(1),
-        categories: nextCategories,
+        category: orderedCategories[0],
+        primaryCategory: orderedCategories[0],
+        secondaryCategories: orderedCategories.slice(1),
+        categories: orderedCategories,
       };
     });
 
@@ -151,6 +160,21 @@ export default function ArticleEditor({ initial }: { initial?: Article }) {
         setEducationProgram("");
       }
     }
+  }
+
+  function setPrimaryCategory(category: string) {
+    setError("");
+    setForm((current) => {
+      const otherCategories = current.categories.filter((item) => item !== category);
+      const nextCategories = [category, ...otherCategories].slice(0, 3);
+      return {
+        ...current,
+        category,
+        primaryCategory: category,
+        secondaryCategories: nextCategories.slice(1),
+        categories: nextCategories,
+      };
+    });
   }
 
   async function uploadMedia(file: File, kind: "image" | "video") {
@@ -233,8 +257,10 @@ export default function ArticleEditor({ initial }: { initial?: Article }) {
       ...form,
       status,
       tags: articleTags,
+      category: form.categories[0],
       primaryCategory: form.categories[0],
       secondaryCategories: form.categories.slice(1, 3),
+      categories: form.categories,
     };
 
     try {
@@ -373,21 +399,42 @@ export default function ArticleEditor({ initial }: { initial?: Article }) {
             </div>
             <fieldset>
               <legend className="text-xs font-bold text-[#344054]">Categories</legend>
-              <p className="mt-1 text-[10px] font-normal text-[#8993a0]">New stories start in Latest News. Choose one primary category and up to two secondary categories.</p>
-              <div className="mt-2 grid grid-cols-2 gap-2">
+              <p className="mt-1 text-[10px] font-normal text-[#8993a0]">Latest News is the default primary. Select categories below, then choose any selected category as primary.</p>
+              <div className="mt-3 grid gap-2">
                 {categories.map((category) => {
                   const checked = form.categories.includes(category);
+                  const isPrimary = form.primaryCategory === category || (!form.primaryCategory && form.category === category);
                   return (
-                    <label key={category} className="flex min-h-10 items-center gap-2 border border-[#d9dfe6] px-2 text-[10px] font-semibold text-[#344054]">
+                    <div
+                      key={category}
+                      className={`flex min-h-11 items-center gap-2 border px-2 text-[10px] font-semibold transition ${
+                        checked
+                          ? "border-[#9db0ca] bg-[#f5f8fc] text-[#09234b]"
+                          : "border-[#d9dfe6] bg-white text-[#344054]"
+                      }`}
+                    >
                       <input
                         type="checkbox"
                         checked={checked}
-                        disabled={checked && form.categories.length === 1}
                         onChange={(event) => updateCategorySelection(category, event.target.checked)}
                         className="h-4 w-4 shrink-0 accent-[#09234b]"
+                        aria-label={`${checked ? "Remove" : "Add"} ${category}`}
                       />
-                      <span>{category}</span>
-                    </label>
+                      <span className="min-w-0 flex-1">{category}</span>
+                      {checked && (
+                        <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-[9px] font-bold uppercase tracking-[.08em] text-[#536b8a]">
+                          <input
+                            type="radio"
+                            name="primary-category"
+                            checked={isPrimary}
+                            onChange={() => setPrimaryCategory(category)}
+                            className="h-3.5 w-3.5 accent-[#09234b]"
+                            aria-label={`Make ${category} primary`}
+                          />
+                          {isPrimary ? "Primary" : "Set primary"}
+                        </label>
+                      )}
+                    </div>
                   );
                 })}
               </div>

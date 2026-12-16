@@ -205,7 +205,7 @@ async function HomeContent() {
     <>
       <PressHero articles={heroArticles} />
 
-      <section className="border-b border-[#e1e4e8] bg-white">
+      {/* <section className="border-b border-[#e1e4e8] bg-white">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-x-7 gap-y-3 px-5 py-5 sm:px-8">
           <span className="mr-1 text-[9px] font-bold uppercase tracking-[.18em] text-[#687282]">Browse sections</span>
           {categories.map((category) => (
@@ -217,7 +217,7 @@ async function HomeContent() {
             All coverage <ArrowUpRight size={13} />
           </Link>
         </div>
-      </section>
+      </section> */}
 
       <section className="mx-auto grid max-w-[1600px] gap-8 px-5 py-10 sm:px-8 sm:py-14 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-12">
         <div className="min-w-0">

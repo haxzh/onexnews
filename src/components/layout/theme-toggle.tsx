@@ -8,13 +8,29 @@ const THEME_STORAGE_KEY = "onexnews-theme";
 export default function ThemeToggle() {
   useEffect(() => {
     const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
-    const shouldUseDark = savedTheme === "dark";
-    document.documentElement.classList.toggle("dark", shouldUseDark);
+    const hasSavedTheme = savedTheme === "dark" || savedTheme === "light";
+    const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
+    const applyTheme = (isDark: boolean) => {
+      document.documentElement.classList.toggle("dark", isDark);
+      document.documentElement.classList.toggle("light", !isDark);
+    };
+
+    applyTheme(hasSavedTheme ? savedTheme === "dark" : systemTheme.matches);
+
+    function syncSystemTheme(event: MediaQueryListEvent) {
+      if (!hasSavedTheme) {
+        applyTheme(event.matches);
+      }
+    }
+
+    systemTheme.addEventListener("change", syncSystemTheme);
+    return () => systemTheme.removeEventListener("change", syncSystemTheme);
   }, []);
 
   function toggleTheme() {
     const nextIsDark = !document.documentElement.classList.contains("dark");
     document.documentElement.classList.toggle("dark", nextIsDark);
+    document.documentElement.classList.toggle("light", !nextIsDark);
     window.localStorage.setItem(THEME_STORAGE_KEY, nextIsDark ? "dark" : "light");
   }
 
@@ -22,8 +38,8 @@ export default function ThemeToggle() {
     <button
       type="button"
       onClick={toggleTheme}
-      aria-label="Toggle day and night theme"
-      title="Toggle day and night theme"
+      aria-label="Toggle dark mode"
+      title="Toggle dark mode"
       className="relative isolate grid h-10 w-[72px] shrink-0 place-items-center overflow-hidden rounded-full border border-[#cbd6e5] bg-[#edf3fc] p-1 shadow-[inset_0_1px_2px_rgba(11,31,58,.08),0_2px_6px_rgba(11,31,58,.08)] transition-colors hover:border-[#9cb4d5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d4ed8] dark:border-slate-600 dark:bg-slate-800 dark:hover:border-slate-500"
     >
       <span
