@@ -10,6 +10,11 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 
 export const metadata: Metadata = {
   metadataBase: process.env.NEXT_PUBLIC_SITE_URL ? new URL(process.env.NEXT_PUBLIC_SITE_URL) : undefined,
+  icons: {
+    icon: "/onex-logo.png",
+    shortcut: "/favicon.ico",
+    apple: "/onex-logo.png",
+  },
   title: {
     default: "ONEXNEWS - PRESS BOX - Stories that matter",
     template: "%s | ONEXNEWS",

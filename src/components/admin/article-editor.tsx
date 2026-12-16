@@ -73,8 +73,8 @@ const categories = [
   "CSR Activity",
 ];
 
-const inputClass = "mt-2 h-11 w-full border border-[#d9dfe6] bg-white px-3 text-sm text-[#111820] outline-none transition placeholder:text-[#9aa4b1] focus:border-[#536b8a] focus:ring-2 focus:ring-[#536b8a]/10";
-const textAreaClass = "mt-2 w-full border border-[#d9dfe6] bg-white p-3 text-sm leading-6 text-[#111820] outline-none transition placeholder:text-[#9aa4b1] focus:border-[#536b8a] focus:ring-2 focus:ring-[#536b8a]/10";
+const inputClass = "admin-control mt-2 h-11 w-full px-3 text-sm outline-none transition";
+const textAreaClass = "admin-control mt-2 w-full p-3 text-sm leading-6 outline-none transition";
 
 function slugify(value: string) {
   return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -283,7 +283,7 @@ export default function ArticleEditor({ initial }: { initial?: Article }) {
   }
 
   return (
-    <form onSubmit={save}>
+    <form onSubmit={save} className="admin-article-editor">
       <div className="mb-7 flex flex-col justify-between gap-5 border-b border-[#dfe3e8] pb-7 sm:flex-row sm:items-end">
         <div>
           <Link href="/admin/articles" className="mb-3 inline-flex items-center gap-2 text-xs font-semibold text-[#687282] transition hover:text-[#09234b]">

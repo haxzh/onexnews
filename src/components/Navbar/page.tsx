@@ -44,14 +44,16 @@ export default function SiteHeader() {
 
   // Date is set on the client to avoid a server/client hydration mismatch.
   useEffect(() => {
-    setTodayLabel(
-      new Intl.DateTimeFormat("en-IN", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      }).format(new Date()),
-    );
+    queueMicrotask(() => {
+      setTodayLabel(
+        new Intl.DateTimeFormat("en-IN", {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        }).format(new Date()),
+      );
+    });
   }, []);
 
   useEffect(() => {
@@ -76,7 +78,7 @@ export default function SiteHeader() {
 
   // Close the drawer whenever the route changes.
   useEffect(() => {
-    setMobileOpen(false);
+    queueMicrotask(() => setMobileOpen(false));
   }, [pathname]);
 
   // Drawer: scroll lock, focus trap, Escape to close, return focus.
@@ -182,21 +184,12 @@ export default function SiteHeader() {
             <Link href="/" aria-label="ONEXNEWS home" className={`group flex shrink-0 items-center gap-3 ${FOCUS_RING}`}>
               <Image
                 src={onexLogo}
-                alt=""
+                alt="ONEXNEWS"
                 preload
-                className={`site-logo object-contain transition-all duration-300 ${
-                  isScrolled ? "h-8 w-11" : "h-10 w-14 sm:h-11 sm:w-16"
+                className={`rounded-md bg-white object-contain px-1 transition-all duration-300 ${
+                  isScrolled ? "h-8 w-[105px]" : "h-10 w-[132px] sm:h-11 sm:w-[145px]"
                 }`}
               />
-              <span aria-hidden="true" className="h-8 w-px bg-gradient-to-b from-transparent via-[#c9d4e3] to-transparent dark:via-slate-600" />
-              <span className="leading-none">
-                <span className="block whitespace-nowrap font-sans text-[11px] font-extrabold tracking-[.22em] text-[#0b1f3a] dark:text-white sm:text-xs">
-                  PRESS BOX
-                </span>
-                <span className="mt-1 hidden whitespace-nowrap text-[9px] font-medium uppercase tracking-[.2em] text-[#7a8aa3] sm:block dark:text-slate-400">
-                  Stories that matter
-                </span>
-              </span>
             </Link>
 
             {/* Search pill (md+) opens the full overlay */}

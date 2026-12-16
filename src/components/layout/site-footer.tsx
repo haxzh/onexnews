@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, Mail, Newspaper } from "lucide-react";
+import { ArrowUpRight, Mail } from "lucide-react";
 
 const coverageLinks = [
   ["Education", "/Education"],
@@ -26,9 +26,8 @@ export default function SiteFooter() {
     <footer className="bg-[#0b1f3a] text-white">
       <div className="mx-auto grid max-w-[1440px] gap-10 px-5 py-10 sm:px-8 sm:py-12 lg:grid-cols-[1.2fr_.8fr_.8fr] lg:gap-14 lg:py-16">
         <div>
-          <Link href="/" className="inline-flex items-center gap-3">
-            <span className="grid h-11 w-11 place-items-center border border-white/25 text-white"><Newspaper size={21} /></span>
-            <span className="text-[25px] font-black tracking-[-.055em]">ONEXNEWS</span>
+          <Link href="/" aria-label="ONEXNEWS home" className="inline-flex items-center">
+            <span className="font-serif text-[25px] font-black tracking-[-.055em] text-white">ONEXNEWS</span>
           </Link>
           <p className="mt-5 max-w-lg text-sm leading-7 text-white/65">
             Independent perspective. Clear reporting. Explore newsroom coverage, discover new topics, and connect with our editorial desk.

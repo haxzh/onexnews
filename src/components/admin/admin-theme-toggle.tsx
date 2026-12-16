@@ -10,22 +10,8 @@ export default function AdminThemeToggle({ compact = false }: { compact?: boolea
 
   useEffect(() => {
     const savedTheme = window.localStorage.getItem(THEME_KEY);
-    const systemTheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-    const initialTheme = savedTheme === "light" || savedTheme === "dark" ? savedTheme : systemTheme;
+    const initialTheme = savedTheme === "dark" ? "dark" : "light";
     queueMicrotask(() => setTheme(initialTheme));
-
-    const systemMedia = window.matchMedia("(prefers-color-scheme: dark)");
-    const syncSystemTheme = (event: MediaQueryListEvent) => {
-      const savedTheme = window.localStorage.getItem(THEME_KEY);
-      if (savedTheme !== "light" && savedTheme !== "dark") {
-        const nextTheme = event.matches ? "dark" : "light";
-        document.documentElement.dataset.adminTheme = nextTheme;
-        document.documentElement.classList.toggle("dark", nextTheme === "dark");
-        setTheme(nextTheme);
-      }
-    };
-    systemMedia.addEventListener("change", syncSystemTheme);
-    return () => systemMedia.removeEventListener("change", syncSystemTheme);
   }, []);
 
   function toggleTheme() {

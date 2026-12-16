@@ -73,6 +73,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!article) {
     return {
       title: "Article not found",
+      icons: {
+        icon: "/onex-logo.png",
+        shortcut: "/favicon.ico",
+        apple: "/onex-logo.png",
+      },
       robots: { index: false, follow: false },
     };
   }
@@ -87,6 +92,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return {
     title,
     description,
+    icons: {
+      icon: "/onex-logo.png",
+      shortcut: "/favicon.ico",
+      apple: "/onex-logo.png",
+    },
     alternates: { canonical: url },
     openGraph: {
       type: "article",
