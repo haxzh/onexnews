@@ -1,8 +1,9 @@
-import { NextResponse } from "next/server";
+import { NextResponse, connection } from "next/server";
 import { getDb } from "@/lib/db";
 
 export async function GET() {
   try {
+    await connection();
     const settings = await (await getDb())
       .collection<{ _id: string; publicTheme?: "light" | "dark" | "system" }>("siteSettings")
       .findOne({ _id: "newsroom" }, { projection: { publicTheme: 1 } });
