@@ -264,20 +264,24 @@ html.dark .site-logo { filter: brightness(0) invert(1); }
 }
 
 .admin-sidebar-scroll {
+  scrollbar-gutter: stable;
   scrollbar-width: thin;
-  scrollbar-color: var(--admin-border-strong, #aab4c2) transparent;
-  -ms-overflow-style: auto;
+  scrollbar-color: #9aa6b6 transparent;
   overscroll-behavior: contain;
 }
 .admin-sidebar-scroll::-webkit-scrollbar {
-  width: 4px;
+  width: 5px;
 }
 .admin-sidebar-scroll::-webkit-scrollbar-track {
   background: transparent;
 }
 .admin-sidebar-scroll::-webkit-scrollbar-thumb {
+  min-height: 44px;
   border-radius: 999px;
-  background: var(--admin-border-strong, #aab4c2);
+  background: #9aa6b6;
+}
+.admin-sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background: #7d8a9b;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -323,7 +323,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           ))}
         </nav>
 
-        <div className={`relative border-t border-[var(--admin-border)] p-3 ${collapsed ? "lg:px-2" : ""}`}>
+        <div className={`relative shrink-0 border-t border-[var(--admin-border)] p-3 ${collapsed ? "lg:px-2" : ""}`}>
           <div className={`mb-3 flex items-center gap-2 ${collapsed ? "lg:flex-col" : ""}`}>
             <AdminThemeToggle compact />
             <Link
