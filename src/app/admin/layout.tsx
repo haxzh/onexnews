@@ -250,7 +250,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     <div className="admin-theme min-h-screen lg:flex">
       {/* ── Sidebar ─────────────────────────────────────────────────── */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-[min(88vw,280px)] flex-col overflow-hidden border-r border-[var(--admin-border)] bg-[var(--admin-card)] text-[var(--admin-text)] shadow-[var(--admin-shadow-lg)] transition-all duration-300 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 lg:shadow-none ${
+        className={`fixed inset-y-0 left-0 z-40 flex h-[100dvh] w-[min(88vw,280px)] flex-col overflow-hidden border-r border-[var(--admin-border)] bg-[var(--admin-card)] text-[var(--admin-text)] shadow-[var(--admin-shadow-lg)] transition-all duration-300 lg:sticky lg:top-0 lg:h-[100dvh] lg:translate-x-0 lg:shadow-none ${
           collapsed ? "lg:w-[76px]" : "lg:w-[256px]"
         } ${open ? "translate-x-0" : "-translate-x-full"}`}
       >
@@ -282,7 +282,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         </div>
 
         <nav
-          className={`admin-sidebar-scroll relative min-h-0 flex-1 overflow-y-auto py-5 ${collapsed ? "px-2 lg:px-2" : "px-3"}`}
+          className={`admin-sidebar-scroll relative min-h-0 flex-1 overflow-y-auto overscroll-contain py-5 ${collapsed ? "px-2 lg:px-2" : "px-3"}`}
           aria-label="Editorial navigation"
         >
           {navigationGroups.map((group) => (

@@ -10,20 +10,29 @@ const settingsSchema = z.object({
   defaultAuthor: z.string().trim().min(2).max(80),
   newsletterEnabled: z.boolean(),
   newsletterIntro: z.string().trim().max(240),
+  publicTheme: z.enum(["light", "dark", "system"]).default("light"),
 }).strict();
 
 const defaults = {
   defaultAuthor: "ONEXNEWS Desk",
   newsletterEnabled: true,
   newsletterIntro: "A concise selection of newsroom stories, delivered to your inbox.",
+  publicTheme: "light",
 };
-type SettingsRecord = { _id: string; defaultAuthor?: string; newsletterEnabled?: boolean; newsletterIntro?: string };
+type SettingsRecord = { _id: string; defaultAuthor?: string; newsletterEnabled?: boolean; newsletterIntro?: string; publicTheme?: "light" | "dark" | "system" };
 
 export async function GET() {
   if (!await isAdminRequest()) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
     const settings = await (await getDb()).collection<SettingsRecord>("siteSettings").findOne({ _id: "newsroom" });
-    return NextResponse.json({ settings: { ...defaults, ...settings } }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({
+      settings: {
+        defaultAuthor: settings?.defaultAuthor || defaults.defaultAuthor,
+        newsletterEnabled: settings?.newsletterEnabled ?? defaults.newsletterEnabled,
+        newsletterIntro: settings?.newsletterIntro || defaults.newsletterIntro,
+        publicTheme: settings?.publicTheme || defaults.publicTheme,
+      },
+    }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Newsroom settings lookup failed:", error);
     return NextResponse.json({ error: "Unable to load newsroom settings." }, { status: 503 });

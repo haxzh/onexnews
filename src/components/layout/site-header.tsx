@@ -29,6 +29,9 @@ export default function SiteHeader() {
         <div className="mx-auto flex min-h-[86px] max-w-[1440px] items-center justify-between gap-5 px-4 py-3 sm:px-7 lg:px-10">
           <Link href="/" aria-label="ONEXNEWS home" className="flex shrink-0 items-center gap-3">
             <Image src={onexLogo} alt="ONEXNEWS" priority className="h-[48px] w-[132px] object-contain sm:h-[54px] sm:w-[145px]"/>
+            <span className="hidden border-l border-[#d7deea] pl-3 text-[12px] font-black uppercase tracking-[.18em] text-[#09234b] sm:block">
+              PRESS BOX
+            </span>
           </Link>
 
           <form action="/news" role="search" className="hidden w-full max-w-[440px] flex-1 md:block">

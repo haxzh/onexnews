@@ -189,6 +189,9 @@ export default function SiteHeader() {
                   isScrolled ? "h-8 w-[105px]" : "h-10 w-[132px] sm:h-11 sm:w-[145px]"
                 }`}
               />
+              <span className="hidden border-l border-[#d7deea] pl-3 text-[12px] font-black uppercase tracking-[.18em] text-[#0b1f3a] sm:block dark:border-slate-700 dark:text-slate-100">
+                PRESS BOX
+              </span>
             </Link>
 
             {/* Search pill (md+) opens the full overlay */}

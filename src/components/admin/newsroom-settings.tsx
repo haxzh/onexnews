@@ -7,12 +7,14 @@ type Settings = {
   defaultAuthor: string;
   newsletterEnabled: boolean;
   newsletterIntro: string;
+  publicTheme: "light" | "dark" | "system";
 };
 
 const defaults: Settings = {
   defaultAuthor: "ONEXNEWS Desk",
   newsletterEnabled: true,
   newsletterIntro: "A concise selection of newsroom stories, delivered to your inbox.",
+  publicTheme: "light",
 };
 
 export default function NewsroomSettings() {
@@ -28,7 +30,14 @@ export default function NewsroomSettings() {
       .then(async (response) => {
         const result = await response.json() as { settings?: Settings; error?: string };
         if (!response.ok) throw new Error(result.error || "Unable to load newsroom settings.");
-        if (active) setSettings({ ...defaults, ...result.settings });
+        if (active && result.settings) {
+          setSettings({
+            defaultAuthor: result.settings.defaultAuthor || defaults.defaultAuthor,
+            newsletterEnabled: result.settings.newsletterEnabled ?? defaults.newsletterEnabled,
+            newsletterIntro: result.settings.newsletterIntro || defaults.newsletterIntro,
+            publicTheme: result.settings.publicTheme || defaults.publicTheme,
+          });
+        }
       })
       .catch((cause) => {
         if (active) setError(cause instanceof Error ? cause.message : "Unable to load newsroom settings.");
@@ -109,6 +118,24 @@ export default function NewsroomSettings() {
             disabled={loading}
             className="mt-2 w-full border border-[#d9dfe6] bg-white p-3 text-sm leading-6 text-[#111820] outline-none focus:border-[#536b8a] disabled:opacity-60"
           />
+        </label>
+
+        <label className="block text-xs font-bold text-[#344054]">
+          Public website theme
+          <select
+            value={settings.publicTheme}
+            onChange={(event) => setSettings((current) => ({
+              ...current,
+              publicTheme: event.target.value as Settings["publicTheme"],
+            }))}
+            disabled={loading}
+            className="mt-2 h-11 w-full border border-[#d9dfe6] bg-white px-3 text-sm text-[#111820] outline-none focus:border-[#536b8a] disabled:opacity-60"
+          >
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+            <option value="system">Follow system</option>
+          </select>
+          <span className="mt-1 block text-[10px] font-normal text-[#8993a0]">Controls the ONEXNEWS public website for all visitors.</span>
         </label>
 
         <button type="submit" disabled={saving || loading} className="inline-flex h-11 items-center gap-2 bg-[#09234b] px-4 text-xs font-bold text-white hover:bg-[#173c6c] disabled:opacity-50">
