@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { generateArticleExcerpt } from "@/lib/article-excerpt";
 import { getArticleContentText } from "@/lib/article-rich-content";
+import { ARTICLE_CATEGORIES } from "@/lib/article-categories";
+
+const maxSecondaryCategories = ARTICLE_CATEGORIES.length - 1;
 
 const coverImageObject = z.object({
   url: z.string().url(),
@@ -19,8 +22,8 @@ const articleInputObject = z.object({
   ),
   category: z.string().trim().min(2).max(40),
   primaryCategory: z.string().trim().min(2).max(40).optional(),
-  secondaryCategories: z.array(z.string().trim().min(2).max(40)).max(2).optional(),
-  categories: z.array(z.string().trim().min(2).max(40)).min(1).max(8).optional(),
+  secondaryCategories: z.array(z.string().trim().min(2).max(40)).max(maxSecondaryCategories).optional(),
+  categories: z.array(z.string().trim().min(2).max(40)).min(1).max(ARTICLE_CATEGORIES.length).optional(),
   coverImage: z.union([coverImageObject, z.string().url(), z.literal("")]).nullable().optional().default(""),
   coverImageAlt: z.string().trim().max(300).optional(),
   coverImageCaption: z.string().trim().max(240).optional(),
@@ -76,7 +79,7 @@ export const articleInput = z.preprocess((input) => {
 
   const primaryCategory = article.primaryCategory || article.category;
   const secondaryCategories = article.secondaryCategories
-    || (article.categories || []).filter((category) => category.toLowerCase() !== primaryCategory.toLowerCase()).slice(0, 2);
+    || (article.categories || []).filter((category) => category.toLowerCase() !== primaryCategory.toLowerCase());
   if (secondaryCategories.some((category) => category.toLowerCase() === primaryCategory.toLowerCase())) {
     context.addIssue({ code: "custom", path: ["secondaryCategories"], message: "The primary category cannot also be a secondary category." });
   }
@@ -86,9 +89,8 @@ export const articleInput = z.preprocess((input) => {
 }).transform((article) => {
   const primaryCategory = article.primaryCategory || article.category;
   const secondaryCategories = (article.secondaryCategories
-    || (article.categories || []).filter((category) => category.toLowerCase() !== primaryCategory.toLowerCase()).slice(0, 2))
-    .filter((category) => category.toLowerCase() !== primaryCategory.toLowerCase())
-    .slice(0, 2);
+    || (article.categories || []).filter((category) => category.toLowerCase() !== primaryCategory.toLowerCase()))
+    .filter((category) => category.toLowerCase() !== primaryCategory.toLowerCase());
   const { coverImageAlt, coverImageCaption, coverImageCredit, ...fields } = article;
   const coverImage = typeof article.coverImage === "string"
     ? article.coverImage

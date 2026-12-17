@@ -111,7 +111,7 @@ export default function SiteSearchOverlay({ open, onClose }: { open: boolean; on
             </button>
           </div>
 
-          <form action="/news" role="search" className="flex items-center gap-3 border-b-2 border-[#0b1f3a] pb-3 dark:border-slate-200">
+          <form action="/news" role="search" className="flex items-center gap-3 pb-3">
             <Search size={20} className="shrink-0 text-[#6b7280] dark:text-slate-300" />
             <input
               ref={inputRef}
@@ -121,7 +121,7 @@ export default function SiteSearchOverlay({ open, onClose }: { open: boolean; on
               placeholder="Search stories, topics, and media"
               aria-label="Search stories, topics, and media"
               autoComplete="off"
-              className="min-w-0 flex-1 bg-transparent text-lg text-[#111827] outline-none placeholder:text-[#6b7280] dark:text-slate-100 dark:placeholder:text-slate-400"
+              className="site-search-input min-w-0 flex-1 appearance-none border-0 bg-transparent p-0 text-lg text-[#111827] shadow-none outline-none ring-0 placeholder:text-[#6b7280] focus:border-0 focus:outline-none focus-visible:outline-none focus:shadow-none focus-visible:shadow-none dark:text-slate-100 dark:placeholder:text-slate-400"
             />
             {query && (
               <button

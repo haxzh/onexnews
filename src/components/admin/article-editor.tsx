@@ -5,11 +5,14 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { EDUCATION_PROGRAMS, findEducationProgram, isEducationProgramTag } from "@/lib/education-programs";
+import { ARTICLE_CATEGORIES } from "@/lib/article-categories";
 import { getArticleContentText } from "@/lib/article-rich-content";
 import { getArticleCoverImageAlt, getArticleCoverImageUrl, getOptimizedArticleImageUrl, type ArticleCoverValue } from "@/lib/article-cover";
 import RichArticleEditor from "@/components/admin/rich-article-editor";
 import {
   ArrowLeft,
+  CheckCircle2,
+  ExternalLink,
   ImagePlus,
   LoaderCircle,
   Save,
@@ -61,18 +64,6 @@ const empty: ArticleForm = {
   seoDescription: "",
 };
 
-const categories = [
-  "Latest News",
-  "Education",
-  "Business",
-  "Real State",
-  "Events",
-  "Assets",
-  "Photo & Gallery",
-  "Corporate News",
-  "CSR Activity",
-];
-
 const inputClass = "admin-control mt-2 h-11 w-full px-3 text-sm outline-none transition";
 const textAreaClass = "admin-control mt-2 w-full p-3 text-sm leading-6 outline-none transition";
 
@@ -80,17 +71,22 @@ function slugify(value: string) {
   return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
-export default function ArticleEditor({ initial }: { initial?: Article }) {
+export default function ArticleEditor({
+  initial,
+  publishedNotice = false,
+}: {
+  initial?: Article;
+  publishedNotice?: boolean;
+}) {
   const router = useRouter();
   const initialPrimaryCategory = initial?.primaryCategory || initial?.category || empty.category;
   const legacySecondaryCategories = (initial?.categories || [])
-    .filter((category) => typeof category === "string" && category.toLowerCase() !== initialPrimaryCategory.toLowerCase())
-    .slice(0, 2);
+    .filter((category) => typeof category === "string" && category.toLowerCase() !== initialPrimaryCategory.toLowerCase());
   const initialCategories = initial
     ? [
         initialPrimaryCategory,
         ...(initial.secondaryCategories || (initial.primaryCategory ? [] : legacySecondaryCategories)),
-      ].slice(0, 3)
+      ].filter((category, index, list) => list.findIndex((item) => item.toLowerCase() === category.toLowerCase()) === index)
     : [empty.category];
   const [form, setForm] = useState<ArticleForm>(() => ({
     ...empty,
@@ -114,26 +110,21 @@ export default function ArticleEditor({ initial }: { initial?: Article }) {
   const [uploading, setUploading] = useState(false);
   const [contentEditorInvalid, setContentEditorInvalid] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const [success, setSuccess] = useState<"draft" | "published" | null>(
+    publishedNotice ? "published" : null,
+  );
 
   function update<K extends keyof ArticleForm>(key: K, value: ArticleForm[K]) {
     setForm((current) => ({ ...current, [key]: value }));
   }
 
   function updateCategorySelection(category: string, selected: boolean) {
-    if (selected && form.categories.length >= 3) {
-      setError("Choose one primary category and up to two secondary categories.");
-      return;
-    }
     setError("");
     setForm((current) => {
       const nextCategories = selected
         ? Array.from(new Set([...current.categories, category]))
         : current.categories.filter((item) => item !== category);
       if (!nextCategories.length) nextCategories.push("Latest News");
-      if (nextCategories.length > 3) {
-        return current;
-      }
       let primaryCategory = current.category || current.primaryCategory || "Latest News";
       if (!nextCategories.includes(primaryCategory)) {
         primaryCategory = nextCategories[0];
@@ -166,7 +157,7 @@ export default function ArticleEditor({ initial }: { initial?: Article }) {
     setError("");
     setForm((current) => {
       const otherCategories = current.categories.filter((item) => item !== category);
-      const nextCategories = [category, ...otherCategories].slice(0, 3);
+      const nextCategories = [category, ...otherCategories];
       return {
         ...current,
         category,
@@ -175,6 +166,40 @@ export default function ArticleEditor({ initial }: { initial?: Article }) {
         categories: nextCategories,
       };
     });
+  }
+
+  function selectAllCategories() {
+    setError("");
+    const currentTags = tags.split(",").map((tag) => tag.trim()).filter(Boolean);
+    setEducationProgram(findEducationProgram(currentTags) || "");
+    setTags(currentTags.filter((tag) => !isEducationProgramTag(tag)).join(", "));
+    setForm((current) => {
+      const currentPrimary = current.primaryCategory || current.category;
+      const primaryCategory = ARTICLE_CATEGORIES.find((category) => category === currentPrimary) || "Latest News";
+      const nextCategories = [primaryCategory, ...ARTICLE_CATEGORIES.filter((category) => category !== primaryCategory)];
+      return {
+        ...current,
+        category: primaryCategory,
+        primaryCategory,
+        secondaryCategories: nextCategories.slice(1),
+        categories: nextCategories,
+      };
+    });
+  }
+
+  function selectPrimaryOnly() {
+    setError("");
+    setForm((current) => {
+      const primaryCategory = current.primaryCategory || current.category || "Latest News";
+      return {
+        ...current,
+        category: primaryCategory,
+        primaryCategory,
+        secondaryCategories: [],
+        categories: [primaryCategory],
+      };
+    });
+    if (form.categories.includes("Education")) setEducationProgram("");
   }
 
   async function uploadMedia(file: File, kind: "image" | "video") {
@@ -215,7 +240,7 @@ export default function ArticleEditor({ initial }: { initial?: Article }) {
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
-    setSuccess("");
+    setSuccess(null);
     const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
     const status = submitter?.value === "published"
       ? "published"
@@ -259,7 +284,7 @@ export default function ArticleEditor({ initial }: { initial?: Article }) {
       tags: articleTags,
       category: form.categories[0],
       primaryCategory: form.categories[0],
-      secondaryCategories: form.categories.slice(1, 3),
+      secondaryCategories: form.categories.slice(1),
       categories: form.categories,
     };
 
@@ -272,8 +297,10 @@ export default function ArticleEditor({ initial }: { initial?: Article }) {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Unable to save article.");
-      setSuccess("Article saved successfully.");
-      if (!form._id) router.replace(`/admin/articles/${result.id}`);
+      setSuccess(status === "published" ? "published" : "draft");
+      if (!form._id) {
+        router.replace(`/admin/articles/${result.id}${status === "published" ? "?published=1" : ""}`);
+      }
       else router.refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to save article.");
@@ -317,7 +344,38 @@ export default function ArticleEditor({ initial }: { initial?: Article }) {
       </div>
 
       {error && <p role="alert" className="mb-4 border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
-      {success && <p role="status" className="mb-4 border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{success}</p>}
+      {success && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed inset-x-4 top-20 z-[100] mx-auto flex max-w-lg items-start gap-3 border border-emerald-200 bg-white p-4 text-emerald-950 shadow-xl sm:left-auto sm:right-6 sm:inset-x-auto"
+        >
+          <CheckCircle2 size={20} className="mt-0.5 shrink-0 text-emerald-600" aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold">
+              {success === "published" ? "Story published successfully." : "Draft saved successfully."}
+            </p>
+            {success === "published" && (
+              <Link
+                href={`/article/${encodeURIComponent(form.slug)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 underline underline-offset-2 hover:text-emerald-950"
+              >
+                View published story <ExternalLink size={13} aria-hidden="true" />
+              </Link>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setSuccess(null)}
+            aria-label="Dismiss notification"
+            className="rounded p-1 text-emerald-800 hover:bg-emerald-50"
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-5">
@@ -399,11 +457,28 @@ export default function ArticleEditor({ initial }: { initial?: Article }) {
             </div>
             <fieldset>
               <legend className="text-xs font-bold text-[#344054]">Categories</legend>
-              <p className="mt-1 text-[10px] font-normal text-[#8993a0]">Latest News is the default primary. Select categories below, then choose any selected category as primary.</p>
+              <p className="mt-1 text-[10px] font-normal text-[#8993a0]">Select any categories, then choose which selected category is primary.</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={selectAllCategories}
+                  className="border border-[#cfd6df] px-2.5 py-1.5 text-[10px] font-bold text-[#344054] transition hover:border-[#536b8a] hover:text-[#09234b]"
+                >
+                  Select all
+                </button>
+                <button
+                  type="button"
+                  onClick={selectPrimaryOnly}
+                  className="border border-[#cfd6df] px-2.5 py-1.5 text-[10px] font-bold text-[#344054] transition hover:border-[#536b8a] hover:text-[#09234b]"
+                >
+                  Primary only
+                </button>
+              </div>
               <div className="mt-3 grid gap-2">
-                {categories.map((category) => {
+                {ARTICLE_CATEGORIES.map((category) => {
                   const checked = form.categories.includes(category);
                   const isPrimary = form.primaryCategory === category || (!form.primaryCategory && form.category === category);
+                  const label = category === "Real State" ? "Real Estate" : category;
                   return (
                     <div
                       key={category}
@@ -418,9 +493,9 @@ export default function ArticleEditor({ initial }: { initial?: Article }) {
                         checked={checked}
                         onChange={(event) => updateCategorySelection(category, event.target.checked)}
                         className="h-4 w-4 shrink-0 accent-[#09234b]"
-                        aria-label={`${checked ? "Remove" : "Add"} ${category}`}
+                        aria-label={`${checked ? "Remove" : "Add"} ${label}`}
                       />
-                      <span className="min-w-0 flex-1">{category}</span>
+                      <span className="min-w-0 flex-1">{label}</span>
                       {checked && (
                         <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-[9px] font-bold uppercase tracking-[.08em] text-[#536b8a]">
                           <input
@@ -429,7 +504,7 @@ export default function ArticleEditor({ initial }: { initial?: Article }) {
                             checked={isPrimary}
                             onChange={() => setPrimaryCategory(category)}
                             className="h-3.5 w-3.5 accent-[#09234b]"
-                            aria-label={`Make ${category} primary`}
+                            aria-label={`Make ${label} primary`}
                           />
                           {isPrimary ? "Primary" : "Set primary"}
                         </label>

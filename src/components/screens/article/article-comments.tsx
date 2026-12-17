@@ -117,7 +117,7 @@ export default function ArticleComments({ slug }: { slug: string }) {
             minLength={2}
             maxLength={60}
             autoComplete="name"
-            className="mt-2 h-11 w-full border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-700/15 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+            className="article-comment-field mt-2 h-11 w-full border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-slate-400 focus:ring-0 focus-visible:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
           />
         </div>
         <div>
@@ -131,7 +131,7 @@ export default function ArticleComments({ slug }: { slug: string }) {
             minLength={10}
             maxLength={2000}
             rows={4}
-            className="mt-2 w-full resize-y border border-slate-300 bg-white p-3 text-sm leading-6 text-slate-900 outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-700/15 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+            className="article-comment-field mt-2 w-full resize-y border border-slate-300 bg-white p-3 text-sm leading-6 text-slate-900 outline-none focus:border-slate-400 focus:ring-0 focus-visible:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
           />
         </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

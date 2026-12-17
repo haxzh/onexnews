@@ -5,8 +5,14 @@ import { ObjectId } from "mongodb";
 import { notFound } from "next/navigation";
 import { getArticleCoverImageAlt, getArticleCoverImageUrl } from "@/lib/article-cover";
 export const instant = false;
-export default async function EditArticlePage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default async function EditArticlePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ published?: string }>;
+}) {
+  const [{ id }, query] = await Promise.all([params, searchParams]);
   if (!ObjectId.isValid(id)) notFound();
   const db = await getDb();
   const article = await db.collection("articles").findOne({ _id: new ObjectId(id) });
@@ -34,7 +40,7 @@ export default async function EditArticlePage({ params }: { params: Promise<{ id
         featured: !!article.featured,
         seoTitle: article.seoTitle || "",
         seoDescription: article.seoDescription || "",
-      }} />
+      }} publishedNotice={query.published === "1"} />
       <div className="mx-auto mt-6 max-w-7xl">
         <ArticleRevisionHistory articleId={article._id.toString()} />
       </div>

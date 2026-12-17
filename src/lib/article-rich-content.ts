@@ -287,6 +287,11 @@ export function articleRichDocumentFromEditorHtml(html: string): ArticleRichDocu
       blocks.push({ type: "horizontalRule" });
       return;
     }
+    if (tag === "img") {
+      const image = parseInline(node);
+      if (image.length) pushTextBlock("paragraph", image);
+      return;
+    }
     const video = parseVideo(node);
     if (video) {
       blocks.push(video);

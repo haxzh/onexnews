@@ -2,14 +2,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, CalendarDays } from "lucide-react";
 import { formatArticleDate } from "@/lib/format-article-date";
-import { getArticleCategories } from "@/lib/article-categories";
+import { getVisibleArticleCategories } from "@/lib/article-categories";
 import { getArticleCoverImageAlt, getOptimizedArticleImageUrl } from "@/lib/article-cover";
 import type { ArticleSummary } from "@/types/article";
 
 export default function PressReleaseRow({ article }: { article: ArticleSummary }) {
   const date = article.publishedAt || article.createdAt;
   const formattedDate = formatArticleDate(date);
-  const categories = getArticleCategories(article);
+  const categories = getVisibleArticleCategories(article);
   const coverImageUrl = getOptimizedArticleImageUrl(article.coverImage, 800);
   return (
     <article className="group min-w-0">

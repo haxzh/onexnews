@@ -16,19 +16,19 @@ export const metadata: Metadata = {
     apple: "/onex-logo.png",
   },
   title: {
-    default: "ONEXNEWS - PRESS BOX - Stories that matter",
+    default: "Onexnews - Press Box - Stories that matter",
     template: "%s | ONEXNEWS",
   },
   description: "A modern newsroom for the stories, people and ideas shaping what comes next.",
   openGraph: {
     type: "website",
-    title: "ONEXNEWS",
+    title: "Onexnews - Press Box - Stories that matter",
     description: "News, stories and media from the newsroom.",
-    siteName: "ONEXNEWS",
+    siteName: "Onexnews - Press Box - Stories that matter",
   },
   twitter: {
     card: "summary_large_image",
-    title: "ONEXNEWS",
+    title: "Onexnews - Press Box - Stories that matter",
     description: "News, stories and media from the newsroom.",
   },
 };

@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Search } from "lucide-react";
 import { formatArticleDate } from "@/lib/format-article-date";
-import { getArticleCategories } from "@/lib/article-categories";
+import { getVisibleArticleCategories } from "@/lib/article-categories";
 import { getArticleCoverImageAlt, getOptimizedArticleImageUrl, type ArticleCoverValue } from "@/lib/article-cover";
 
 type Story = {
@@ -199,7 +199,7 @@ export default function StoryArchive({
           ) : result.articles.length ? (
             <div className="grid gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">
               {result.articles.map((article) => {
-                const articleCategories = getArticleCategories(article);
+                const articleCategories = getVisibleArticleCategories(article);
                 const coverImageUrl = getOptimizedArticleImageUrl(article.coverImage, 800);
                 return (
                 <article key={article._id} className="group min-w-0">

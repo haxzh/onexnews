@@ -247,6 +247,30 @@ html.dark .site-logo { filter: brightness(0) invert(1); }
 .rich-article-editor video, .rich-article-editor iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; background: #111827; }
 .rich-article-editor a { color: #244b80; text-decoration: underline; }
 
+.article-comment-field,
+.article-comment-field:focus,
+.article-comment-field:focus-visible {
+  outline: 0 !important;
+  box-shadow: none !important;
+}
+
+.site-search-input,
+.site-search-input:focus,
+.site-search-input:focus-visible,
+.site-search-input:focus-within {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+}
+
+.admin-sidebar-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.admin-sidebar-scroll::-webkit-scrollbar {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }

@@ -281,7 +281,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           </button>
         </div>
 
-        <nav className={`relative min-h-0 flex-1 overflow-y-auto py-5 ${collapsed ? "px-2 lg:px-2" : "px-3"}`} aria-label="Editorial navigation">
+        <nav
+          className={`admin-sidebar-scroll relative min-h-0 flex-1 overflow-y-auto py-5 ${collapsed ? "px-2 lg:px-2" : "px-3"}`}
+          aria-label="Editorial navigation"
+        >
           {navigationGroups.map((group) => (
             <div key={group.label} className="mb-5 last:mb-0">
               <p className={`px-3 pb-2 text-[9px] font-bold uppercase tracking-[.18em] text-[var(--admin-text-faint)] ${collapsed ? "lg:hidden" : ""}`}>{group.label}</p>

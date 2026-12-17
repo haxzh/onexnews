@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { getArticleCategories } from "@/lib/article-categories";
+import { getArticleCategories, getVisibleArticleCategories } from "@/lib/article-categories";
 import { getOptimizedArticleImageUrl, type ArticleCoverValue } from "@/lib/article-cover";
 import {
   ArrowRight,
@@ -195,7 +195,7 @@ export default function AdminDashboard() {
             <div className="divide-y divide-[var(--admin-border)]">
               {articles.slice(0, 6).map((article) => {
                 const imageUrl = getOptimizedArticleImageUrl(article.coverImage, 220);
-                const categories = getArticleCategories(article);
+                const categories = getVisibleArticleCategories(article);
                 return (
                   <div key={article._id} className="flex min-w-0 items-center gap-3 px-4 py-3.5 transition hover:bg-[var(--admin-card-subtle)] sm:px-6">
                     <Link href={`/admin/articles/${article._id}`} aria-label={`Edit ${article.title}`} className="relative h-12 w-[72px] shrink-0 overflow-hidden rounded-lg bg-[var(--admin-card-subtle)]">

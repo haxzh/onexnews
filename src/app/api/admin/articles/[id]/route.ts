@@ -58,7 +58,7 @@ export async function PATCH(request: NextRequest, context: Context) {
       {
         $set: {
           ...parsed.data,
-          categories: Array.isArray(previous.categories) ? previous.categories : parsed.data.categories,
+          categories: parsed.data.categories,
           readTimeMinutes: calculateArticleReadTime(parsed.data.content),
           author: parsed.data.author === "ONEXNEWS Desk" && typeof settings?.defaultAuthor === "string"
             ? settings.defaultAuthor

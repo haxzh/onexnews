@@ -6,7 +6,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowUpRight, ChevronDown, Menu, Search, X } from "lucide-react";
 import SiteSearchOverlay from "@/components/layout/site-search-overlay";
-import ThemeToggle from "@/components/layout/theme-toggle";
 import onexLogo from "../../assets/logoonexnews/onex logo.png";
 
 type NavigationSection = {
@@ -186,7 +185,7 @@ export default function SiteHeader() {
                 src={onexLogo}
                 alt="ONEXNEWS"
                 preload
-                className={`rounded-md bg-white object-contain px-1 transition-all duration-300 ${
+                className={`object-contain transition-all duration-300 ${
                   isScrolled ? "h-8 w-[105px]" : "h-10 w-[132px] sm:h-11 sm:w-[145px]"
                 }`}
               />
@@ -221,8 +220,6 @@ export default function SiteHeader() {
               >
                 <Search size={20} />
               </button>
-
-              <ThemeToggle />
 
               <Link
                 href="/#newsletter"
@@ -414,7 +411,6 @@ export default function SiteHeader() {
             </div>
 
             <div className="flex items-center gap-3 p-5">
-              <ThemeToggle />
               <Link
                 href="/#newsletter"
                 className={`flex-1 rounded-full bg-[#0b1f3a] px-4 py-3.5 text-center text-xs font-bold uppercase tracking-[.16em] text-white transition hover:bg-[#1d4ed8] ${FOCUS_RING}`}

@@ -169,7 +169,7 @@ export default function RichArticleEditor({ content, onChange, onUpload, onValid
         const image = document.createElement("img");
         image.src = src;
         image.alt = file.name.slice(0, 300);
-        insertNode(image);
+        insertNode(image, true);
       } else {
         const figure = document.createElement("figure");
         const video = document.createElement("video");
@@ -237,8 +237,43 @@ export default function RichArticleEditor({ content, onChange, onUpload, onValid
       setError("Enter a valid web or email link.");
       return;
     }
+
+    const editor = editorRef.current;
+    if (!editor) return;
+    editor.focus();
+    const range = restoreSelection();
+    if (!range) return;
+
+    const selectedElement = range.commonAncestorContainer instanceof Element
+      ? range.commonAncestorContainer
+      : range.commonAncestorContainer.parentElement;
+    const existingLink = selectedElement?.closest("a");
+    if (existingLink && editor.contains(existingLink)) {
+      existingLink.href = href;
+    } else {
+      if (!range.collapsed && !range.toString().trim()) {
+        setError("Select text to link, or place the cursor to insert the URL.");
+        return;
+      }
+
+      const link = document.createElement("a");
+      link.href = href;
+      if (range.collapsed) {
+        link.textContent = href;
+      } else {
+        link.appendChild(range.extractContents());
+      }
+      range.insertNode(link);
+      range.setStartAfter(link);
+      range.collapse(true);
+    }
+
+    const selection = window.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+    savedRangeRef.current = range.cloneRange();
     setError("");
-    runCommand("createLink", href);
+    syncContent();
   }
 
   return (

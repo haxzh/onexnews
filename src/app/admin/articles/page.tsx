@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import { Eye, FileText, Plus, Search, Trash2 } from "lucide-react";
 import { findEducationProgram } from "@/lib/education-programs";
-import { getArticleCategories } from "@/lib/article-categories";
+import { getArticleCategories, getVisibleArticleCategories } from "@/lib/article-categories";
 import { getOptimizedArticleImageUrl } from "@/lib/article-cover";
 import type { ArticleCoverValue } from "@/lib/article-cover";
 
@@ -140,7 +140,7 @@ export default function ArticlesPage() {
         ) : (
           <div className="divide-y divide-[#edf0f3]">
             {shown.map((article) => {
-              const categories = getArticleCategories(article);
+              const categories = getVisibleArticleCategories(article);
               const educationProgram = categories.includes("Education") ? findEducationProgram(article.tags) : undefined;
               const coverImageUrl = getOptimizedArticleImageUrl(article.coverImage, 200);
               return (

@@ -16,7 +16,7 @@ import PressReleaseRow from "@/components/blog/press-release-row";
 import ReadingProgress from "@/components/screens/article/reading-progress";
 import { formatArticleDate } from "@/lib/format-article-date";
 import { getArticleContentText, parseArticleRichDocument } from "@/lib/article-rich-content";
-import { getArticleCategories } from "@/lib/article-categories";
+import { getArticleCategories, getVisibleArticleCategories } from "@/lib/article-categories";
 import { getArticleCoverImageAlt, getOptimizedArticleImageUrl, type ArticleCoverValue } from "@/lib/article-cover";
 import { calculateArticleReadTime } from "@/lib/article-excerpt";
 import { getDb } from "@/lib/db";
@@ -287,7 +287,7 @@ async function ArticleContent({ params }: { params: Promise<{ slug: string }> })
 
         <header className="mx-auto mt-10 max-w-3xl border-b border-slate-200 pb-8 dark:border-slate-800 sm:mt-14 sm:pb-10">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-semibold uppercase tracking-[.15em] text-blue-800 dark:text-blue-300">
-            <span>{getArticleCategories(article).join(" / ")}</span>
+            <span>{getVisibleArticleCategories(article).join(" / ")}</span>
             <span aria-hidden="true" className="text-slate-400">/</span>
             <span className="text-slate-500 dark:text-slate-400">ONEXNEWS</span>
           </div>
