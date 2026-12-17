@@ -2173,6 +2173,7 @@ packages:
     peerDependencies:
       '@nuxt/kit': '>=3.0.0'
       react: '>=17.0.0'
+
       vue: '>=3.0.0'
     peerDependenciesMeta:
       '@nuxt/kit':
