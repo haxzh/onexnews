@@ -99,8 +99,6 @@ export default function PressHero({ articles }: { articles: PressHeroStory[] }) 
       <div
         className="flex w-full touch-pan-y"
         aria-live="off"
-        onMouseEnter={() => setIsInteracting(true)}
-        onMouseLeave={() => setIsInteracting(false)}
         onFocusCapture={() => setIsInteracting(true)}
         onBlurCapture={() => setIsInteracting(false)}
         onTouchStart={(event) => {
