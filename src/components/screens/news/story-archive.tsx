@@ -140,7 +140,7 @@ export default function StoryArchive({
               Search
               <span className="relative mt-2 block">
                 <Search size={15} aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8993a0]" />
-                <input value={filters.q} onChange={(event) => updateFilter("q", event.target.value)} maxLength={80} placeholder="Words or phrases" className="h-10 w-full border border-[#d9dfe6] pl-9 pr-3 text-xs outline-none focus:border-[#536b8a]" />
+                <input value={filters.q} onChange={(event) => updateFilter("q", event.target.value)} maxLength={80} placeholder="Words or phrases" className="h-10 w-full border border-[#d9dfe6] pl-9 pr-3 text-xs outline-none focus-visible:outline-none focus:border-[#0c4794]" />
               </span>
             </label>
             <label className="block text-xs font-semibold text-[#465264]">
