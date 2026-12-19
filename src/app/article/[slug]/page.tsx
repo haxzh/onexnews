@@ -350,16 +350,15 @@ async function ArticleContent({ params }: { params: Promise<{ slug: string }> })
 
         {coverImageUrl && (
           <figure className="mx-auto mt-9 w-full max-w-5xl sm:mt-12">
-            <div className="relative aspect-[16/9] max-h-[560px] overflow-hidden bg-slate-100 dark:bg-slate-900">
-              <Image
-                src={coverImageUrl}
-                alt={getArticleCoverImageAlt(article.coverImage, article.title)}
-                fill
-                sizes="(max-width: 640px) 100vw, (max-width: 1080px) 90vw, 960px"
-                unoptimized
-                className="object-contain"
-              />
-            </div>
+            <Image
+              src={coverImageUrl}
+              alt={getArticleCoverImageAlt(article.coverImage, article.title)}
+              width={1600}
+              height={1200}
+              sizes="(max-width: 640px) 100vw, (max-width: 1080px) 90vw, 960px"
+              unoptimized
+              className="mx-auto block h-auto w-auto max-w-full"
+            />
             {(coverImageData?.caption || coverImageData?.credit) && (
               <figcaption className="mt-2 flex flex-wrap justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
                 {coverImageData.caption && <span>{coverImageData.caption}</span>}
