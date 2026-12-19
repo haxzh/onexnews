@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getDb } from "@/lib/db";
+import { getAbsoluteUrl } from "@/lib/seo";
 
 type SitemapArticle = {
   slug: string;
@@ -17,7 +18,6 @@ function validDate(value: Date | string | undefined) {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://onexnews.com";
   const db = await getDb();
   const articles = await db.collection<SitemapArticle>("articles")
     .find({ status: "published" }, { projection: { slug: 1, author: 1, tags: 1, updatedAt: 1, publishedAt: 1, createdAt: 1 } })
@@ -30,6 +30,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/latest-news",
     "/about",
     "/contact",
+    "/editorial-policy",
+    "/privacy-policy",
+    "/terms",
+    "/trending",
     "/Education",
     "/business",
     "/real-estate",
@@ -38,10 +42,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/photo-gallery",
     "/corporate-news",
     "/csr-activity",
-    "/trending",
   ];
   const entries: MetadataRoute.Sitemap = staticRoutes.map((route) => ({
-    url: new URL(route, siteUrl).toString(),
+    url: getAbsoluteUrl(route),
     changeFrequency: route === "" ? "daily" : "weekly",
     priority: route === "" ? 1 : 0.7,
   }));
@@ -50,21 +53,29 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   entries.push(
     ...articles.map((article) => ({
-      url: new URL(`/article/${encodeURIComponent(article.slug)}`, siteUrl).toString(),
-      lastModified: validDate(article.updatedAt || article.publishedAt || article.createdAt),
+      url: getAbsoluteUrl(`/article/${encodeURIComponent(article.slug)}`),
+      lastModified: getSitemapArticleDate(article),
       changeFrequency: "monthly" as const,
       priority: 0.8,
     })),
     ...[...authors].map((author) => ({
-      url: new URL(`/author/${encodeURIComponent(author)}`, siteUrl).toString(),
+      url: getAbsoluteUrl(`/author/${encodeURIComponent(author)}`),
       changeFrequency: "weekly" as const,
       priority: 0.5,
     })),
     ...[...tags].map((tag) => ({
-      url: new URL(`/tag/${encodeURIComponent(tag)}`, siteUrl).toString(),
+      url: getAbsoluteUrl(`/tag/${encodeURIComponent(tag)}`),
       changeFrequency: "weekly" as const,
       priority: 0.4,
     })),
   );
   return entries.slice(0, 50000);
+}
+
+function getSitemapArticleDate(article: SitemapArticle) {
+  const publishedAt = validDate(article.publishedAt);
+  const updatedAt = validDate(article.updatedAt);
+  return updatedAt && (!publishedAt || updatedAt > publishedAt)
+    ? updatedAt
+    : publishedAt || validDate(article.createdAt);
 }

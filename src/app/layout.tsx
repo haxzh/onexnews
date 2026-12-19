@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist_Mono, Inter, Playfair_Display } from "next/font/google";
 import SmoothScroll from "@/components/providers/smooth-scroll";
 import PublicThemeProvider from "@/components/providers/public-theme-provider";
+import { getSiteUrl } from "@/lib/seo";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
@@ -9,7 +10,7 @@ const playfair = Playfair_Display({ variable: "--font-playfair", subsets: ["lati
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  metadataBase: process.env.NEXT_PUBLIC_SITE_URL ? new URL(process.env.NEXT_PUBLIC_SITE_URL) : undefined,
+  metadataBase: new URL(getSiteUrl()),
   icons: {
     icon: "/onex-logo.png",
     shortcut: "/favicon.ico",

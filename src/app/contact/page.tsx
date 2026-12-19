@@ -2,6 +2,13 @@ import Link from "next/link";
 import { ArrowUpRight, Globe2 } from "lucide-react";
 import SiteHeader from "@/components/Navbar/page";
 import SiteFooter from "@/components/layout/site-footer";
+import { createPublicMetadata } from "@/lib/seo";
+
+export const metadata = createPublicMetadata({
+  title: "Contact ONEXNEWS",
+  description: "Connect with the ONEXNEWS newsroom for editorial questions, story ideas and media enquiries.",
+  path: "/contact",
+});
 
 export default function Page() {
   return (

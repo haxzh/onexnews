@@ -20,6 +20,7 @@ import { getArticleCategories, getVisibleArticleCategories } from "@/lib/article
 import { getArticleCoverImageAlt, getOptimizedArticleImageUrl, type ArticleCoverValue } from "@/lib/article-cover";
 import { calculateArticleReadTime } from "@/lib/article-excerpt";
 import { getDb } from "@/lib/db";
+import { getAbsoluteUrl, getSiteUrl, serializeJsonLd } from "@/lib/seo";
 
 type ArticlePageRecord = {
   _id: ObjectId;
@@ -39,16 +40,13 @@ type ArticlePageRecord = {
   seoDescription?: string;
   publishedAt?: Date | string;
   createdAt?: Date | string;
+  updatedAt?: Date | string;
 };
 
 function getArticleDate(value: Date | string | undefined) {
   if (!value) return undefined;
   const date = value instanceof Date ? value : new Date(value);
   return Number.isNaN(date.getTime()) ? undefined : date;
-}
-
-function getSiteUrl() {
-  return process.env.NEXT_PUBLIC_SITE_URL || "https://onexnews.com";
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -65,8 +63,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
         seoDescription: 1,
         excerpt: 1,
         author: 1,
+        content: 1,
         publishedAt: 1,
         createdAt: 1,
+        updatedAt: 1,
       },
     },
   );
@@ -83,15 +83,19 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   }
 
   const title = article.seoTitle || article.title;
-  const description = article.seoDescription || article.excerpt || "Read the latest from ONEXNEWS.";
-  const url = new URL(`/article/${encodeURIComponent(article.slug)}`, getSiteUrl()).toString();
-  const imageUrl = new URL(`/article/${encodeURIComponent(article.slug)}/opengraph-image`, getSiteUrl()).toString();
-  const publishedAt = getArticleDate(article.publishedAt || article.createdAt)?.toISOString();
+  const contentDescription = getArticleContentText(article.content || "").replace(/\s+/g, " ").trim().slice(0, 200);
+  const description = article.seoDescription || article.excerpt || contentDescription;
+  const url = getAbsoluteUrl(`/article/${encodeURIComponent(article.slug)}`);
+  const imageUrl = getAbsoluteUrl(`/article/${encodeURIComponent(article.slug)}/opengraph-image`);
+  const publishedAt = getArticleDate(article.publishedAt || article.createdAt);
+  const updatedAt = getArticleDate(article.updatedAt);
+  const modifiedAt = updatedAt && (!publishedAt || updatedAt > publishedAt) ? updatedAt : undefined;
   const images = [{ url: imageUrl, alt: article.title }];
 
   return {
     title,
-    description,
+    description: description || undefined,
+    robots: { index: true, follow: true },
     icons: {
       icon: "/onex-logo.png",
       shortcut: "/favicon.ico",
@@ -101,10 +105,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     openGraph: {
       type: "article",
       title,
-      description,
+      description: description || undefined,
       url,
       siteName: "ONEXNEWS",
-      publishedTime: publishedAt,
+      publishedTime: publishedAt?.toISOString(),
+      modifiedTime: modifiedAt?.toISOString(),
       authors: article.author ? [article.author] : ["ONEXNEWS Desk"],
       images,
     },
@@ -242,30 +247,52 @@ async function ArticleContent({ params }: { params: Promise<{ slug: string }> })
   const paragraphs = richDocument ? [] : plainContent ? plainContent.split(/\r?\n\s*\r?\n/) : [];
   const readTime = article.readTimeMinutes || calculateArticleReadTime(content);
   const siteUrl = getSiteUrl();
-  const articleUrl = new URL(`/article/${encodeURIComponent(article.slug)}`, siteUrl).toString();
+  const articleUrl = getAbsoluteUrl(`/article/${encodeURIComponent(article.slug)}`);
   const coverImageUrl = getOptimizedArticleImageUrl(article.coverImage, 1600);
   const coverImageData = typeof article.coverImage === "object" && article.coverImage ? article.coverImage : null;
+  const articleDescription = article.seoDescription
+    || article.excerpt
+    || getArticleContentText(content).replace(/\s+/g, " ").trim().slice(0, 200);
+  const updatedAt = getArticleDate(article.updatedAt);
+  const modifiedAt = updatedAt && (!publishedAt || updatedAt > publishedAt) ? updatedAt : undefined;
   const structuredData = {
     "@context": "https://schema.org",
-    "@type": "NewsArticle",
-    headline: article.title,
-    description: article.seoDescription || article.excerpt || "",
-    image: coverImageUrl ? [coverImageUrl] : undefined,
-    datePublished: publishedAt?.toISOString(),
-    author: {
-      "@type": "Person",
-      name: article.author || "ONEXNEWS Desk",
-    },
-    publisher: {
-      "@type": "Organization",
-      name: "ONEXNEWS",
-      url: siteUrl,
-    },
-    articleSection: getArticleCategories(article).join(", "),
-    mainEntityOfPage: {
-      "@type": "WebPage",
-      "@id": articleUrl,
-    },
+    "@graph": [
+      {
+        "@type": "NewsArticle",
+        "@id": `${articleUrl}#newsarticle`,
+        headline: article.title,
+        ...(articleDescription ? { description: articleDescription } : {}),
+        url: articleUrl,
+        ...(coverImageUrl ? { image: [coverImageUrl] } : {}),
+        ...(publishedAt ? { datePublished: publishedAt.toISOString() } : {}),
+        ...(modifiedAt ? { dateModified: modifiedAt.toISOString() } : {}),
+        ...(article.author ? { author: { "@type": "Person", name: article.author } } : {}),
+        publisher: {
+          "@type": "NewsMediaOrganization",
+          "@id": `${siteUrl}/#organization`,
+          name: "ONEXNEWS",
+          url: siteUrl,
+          logo: {
+            "@type": "ImageObject",
+            url: getAbsoluteUrl("/onex-logo.png"),
+          },
+        },
+        articleSection: getArticleCategories(article),
+        mainEntityOfPage: {
+          "@type": "WebPage",
+          "@id": articleUrl,
+        },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: getAbsoluteUrl("/") },
+          { "@type": "ListItem", position: 2, name: "All stories", item: getAbsoluteUrl("/news") },
+          { "@type": "ListItem", position: 3, name: article.title, item: articleUrl },
+        ],
+      },
+    ],
   };
 
   return (
@@ -275,7 +302,7 @@ async function ArticleContent({ params }: { params: Promise<{ slug: string }> })
       <article className="mx-auto max-w-[1080px] px-5 pb-16 pt-8 sm:px-8 sm:pt-12 lg:pb-24">
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData) }}
         />
         <Link
           href="/news"

@@ -28,6 +28,18 @@ import PressHero from "@/components/screens/home/press-hero";
 import PressReleaseRow from "@/components/blog/press-release-row";
 import NewsletterSection from "@/components/screens/home/newsletter-section";
 import WebsiteJsonLd from "@/components/seo/website-json-ld";
+import { createPublicMetadata } from "@/lib/seo";
+
+const homepageMetadata = createPublicMetadata({
+  title: "Press Box",
+  description: "Independent news reporting, analysis and stories from ONEXNEWS.",
+  path: "/",
+});
+
+export const metadata = {
+  ...homepageMetadata,
+  title: { absolute: "ONEXNEWS | Press Box" },
+};
 
 const categories = [
   { name: "Education", href: "/Education", description: "Learning, research and ideas", icon: GraduationCap },

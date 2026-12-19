@@ -1,5 +1,6 @@
 import { getDb } from "@/lib/db";
 import { getArticleCategories } from "@/lib/article-categories";
+import { getAbsoluteUrl, getSiteUrl } from "@/lib/seo";
 
 type FeedArticle = {
   slug: string;
@@ -31,7 +32,7 @@ function articleDate(value: Date | string | undefined) {
 
 export async function GET() {
   try {
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://onexnews.com";
+    const siteUrl = getSiteUrl();
     const db = await getDb();
     const articles = await db.collection<FeedArticle>("articles")
       .find({ status: "published" }, {
@@ -51,7 +52,7 @@ export async function GET() {
       .limit(50)
       .toArray();
     const items = articles.map((article) => {
-      const link = new URL(`/article/${encodeURIComponent(article.slug)}`, siteUrl).toString();
+      const link = getAbsoluteUrl(`/article/${encodeURIComponent(article.slug)}`);
       const description = article.excerpt || article.title;
       return [
         "<item>",

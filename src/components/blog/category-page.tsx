@@ -8,6 +8,7 @@ import type { ArticleSummary } from "@/types/article";
 import SiteHeader from "@/components/Navbar/page";
 import SiteFooter from "@/components/layout/site-footer";
 import PressReleaseRow from "@/components/blog/press-release-row";
+import { createCollectionStructuredData, getCategoryPath, serializeJsonLd } from "@/lib/seo";
 
 const topics = [
   ["Latest News", "/latest-news"],
@@ -38,9 +39,22 @@ export default function CategoryPage({
   searchTerm?: string;
 }) {
   const normalizedSearch = searchTerm?.trim().slice(0, 80) || "";
+  const structuredData = category
+    ? createCollectionStructuredData(
+        title,
+        getCategoryPath(category),
+        "Newsroom announcements, updates and perspectives from across ONEXNEWS.",
+      )
+    : null;
 
   return (
     <main className="min-h-screen bg-[#f7f8fa] text-[#111820]">
+      {structuredData && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData) }}
+        />
+      )}
       <SiteHeader />
       <section className="bg-[#09234b] text-white">
         <div className="mx-auto flex max-w-[1440px] flex-col justify-between gap-5 px-5 py-9 sm:flex-row sm:items-end sm:px-8 sm:py-11">
