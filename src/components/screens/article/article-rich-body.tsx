@@ -89,7 +89,9 @@ function renderBlock(block: ArticleRichBlock, index: number) {
           className="aspect-video w-full border-0"
         />
       )}
-      <figcaption className="mt-2 text-sm text-slate-500 dark:text-slate-400">{block.title}</figcaption>
+      {block.title !== "Embedded video" && (
+        <figcaption className="mt-2 text-sm text-slate-500 dark:text-slate-400">{block.title}</figcaption>
+      )}
     </figure>
     );
   }

@@ -2,9 +2,11 @@
 
 import { ReactNode, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import Image from "next/image";
 import Link from "next/link";
 import "./admin.css";
 import AdminThemeToggle from "@/components/admin/admin-theme-toggle";
+import onexLogo from "../../assets/logoonexnews/onex logo.png";
 import {
   ArrowUpRight,
   BarChart3,
@@ -209,7 +211,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       <div className="admin-theme grid min-h-screen place-items-center px-5">
         <div role="status" aria-label="Loading ONEXNEWS editorial workspace" className="admin-card w-full max-w-sm p-7">
           <div className="mb-8 flex items-center gap-3">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-[var(--admin-accent)] text-lg font-black text-white">X</span>
+            <Image src={onexLogo} alt="" width={40} height={40} className="h-10 w-10 object-contain" />
             <div className="flex-1">
               <div className="admin-skeleton h-3 w-28" />
               <div className="admin-skeleton mt-2 h-2 w-20" />
@@ -260,9 +262,13 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             className={`group flex min-w-0 items-center gap-3 ${FOCUS_RING}`}
             aria-label="ONEXNEWS editorial dashboard"
           >
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--admin-accent)] text-white shadow-sm transition-transform duration-200 group-hover:scale-105">
-              <span className="text-lg font-black tracking-tighter">X</span>
-            </span>
+            <Image
+              src={onexLogo}
+              alt=""
+              width={40}
+              height={40}
+              className="h-10 w-10 shrink-0 object-contain transition-transform duration-200 group-hover:scale-105"
+            />
             <span className={`min-w-0 transition-all ${collapsed ? "lg:hidden" : ""}`}>
               <span className="block truncate text-[14px] font-extrabold tracking-[.08em]">ONEXNEWS</span>
               <span className="mt-1 flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[.16em] text-[var(--admin-text-muted)]">
