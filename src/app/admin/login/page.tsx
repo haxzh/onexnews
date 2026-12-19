@@ -2,7 +2,9 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { LockKeyhole, ShieldCheck } from "lucide-react";
+import onexLogo from "../../../assets/logoonexnews/onex logo.png";
 
 export default function AdminLogin() {
   const router = useRouter();
@@ -40,7 +42,7 @@ export default function AdminLogin() {
           <div className="absolute -right-20 -top-20 h-72 w-72 rounded-full border border-white/10" />
           <div className="absolute -right-10 -top-10 h-52 w-52 rounded-full border border-white/10" />
           <div className="relative flex items-center gap-3">
-            <span className="grid h-11 w-11 place-items-center border border-white/20 bg-white text-lg font-black tracking-tighter text-[#081b35]">X</span>
+            <Image src={onexLogo} alt="" width={44} height={44} className="h-11 w-11 object-contain" />
             <div>
               <p className="text-sm font-black tracking-[.08em]">ONEXNEWS</p>
               <p className="mt-1 text-[9px] font-semibold uppercase tracking-[.18em] text-white/50">Editorial desk</p>
